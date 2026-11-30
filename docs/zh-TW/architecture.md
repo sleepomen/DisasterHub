@@ -104,6 +104,7 @@ DisasterHub/
 │   │   ├── min_cost_flow.py    # 純 Python 的最小成本流（備援與測試對照；API 在 pgRouting 裡解）
 │   │   ├── population.py       # 海岸線 + 村里人口模型，疏散人數估算
 │   │   ├── scenario.py         # 模擬可以把人送到哪些避難所（模擬 API 與報告共用）
+│   │   ├── warning_zones.py    # 以村里名單公布的警戒區裡有哪些避難所
 │   │   └── text.py             # 模擬結果寫成文字：人口、分配、潛勢範圍與路線說明
 │   ├── geo/                    # 路網與警戒
 │   │   ├── routing.py          # 最近避難所與疏散分配的道路距離，算不出來退回直線距離
@@ -129,6 +130,7 @@ DisasterHub/
 │   ├── east_taiwan_population.json  # 海岸線折線（陸地判定）
 │   ├── east_villages.json           # 554 個村里：戶籍人口（內政部）與疏散起點（OSM）
 │   ├── debris_flow_east.geojson     # 宜花東土石流潛勢溪流影響範圍（農業部）
+│   ├── warning_zones.json           # 以村里名單公布的警戒區（馬太鞍溪堰塞湖），附出處
 │   ├── east_roads.json.gz           # 宜花東路網（OpenStreetMap，ODbL）
 │   ├── east_places.json             # 宜花東地名（OpenStreetMap，ODbL）
 │   ├── shelter_coordinate_fixes.json # 用 OpenStreetMap 修正的官方避難所座標

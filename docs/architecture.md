@@ -104,6 +104,7 @@ DisasterHub/
 │   │   ├── min_cost_flow.py    # Min-cost max-flow in Python (fallback and test reference; the API solves it in pgRouting)
 │   │   ├── population.py       # Coastline + village population model, evacuee estimation
 │   │   ├── scenario.py         # Which shelters a simulation may send people to (shared by the API and the report)
+│   │   ├── warning_zones.py    # Shelters inside warning zones announced as village lists
 │   │   └── text.py             # Simulation results as text: population, allocation, hazard and route notes
 │   ├── geo/                    # Road network and alerts
 │   │   ├── routing.py          # Road distances for nearest shelters and evacuation, straight-line fallback
@@ -129,6 +130,7 @@ DisasterHub/
 │   ├── east_taiwan_population.json  # Coastline polyline for the land check
 │   ├── east_villages.json           # 554 villages: registered population (Ministry of the Interior) and evacuation origin (OSM)
 │   ├── debris_flow_east.geojson     # Debris-flow impact zones in the three eastern counties (Ministry of Agriculture)
+│   ├── warning_zones.json           # Warning zones announced as village lists (Mataian Creek barrier lake), with sources
 │   ├── east_roads.json.gz           # Road network of the three eastern counties (OpenStreetMap, ODbL)
 │   ├── east_places.json             # Place names of the three eastern counties (OpenStreetMap, ODbL)
 │   ├── shelter_coordinate_fixes.json # Official shelter coordinates corrected from OpenStreetMap
