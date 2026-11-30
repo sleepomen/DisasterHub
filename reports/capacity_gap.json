@@ -1,10 +1,10 @@
 {
  "meta": {
-  "generated_at": "2026-11-19 02:01",
+  "generated_at": "2026-11-25 00:42",
   "shelter_dataset_updated": "2025-12-16",
   "population_month": "民國 115 年 9 月",
   "villages": 554,
-  "roads_loaded": "2026-11-19",
+  "roads_loaded": "2026-11-17",
   "debris_zones": 531,
   "radius_km": 10,
   "mode": "walk",
@@ -286,9 +286,9 @@
    "zero_capacity": [],
    "hazards": {
     "flood": {
-     "shelters": 14,
-     "capacity": 1730,
-     "share": 0.1497
+     "shelters": 9,
+     "capacity": 1230,
+     "share": 0.1065
     },
     "earthquake": {
      "shelters": 14,
@@ -499,9 +499,9 @@
    "zero_capacity": [],
    "hazards": {
     "flood": {
-     "shelters": 10,
-     "capacity": 980,
-     "share": 0.161
+     "shelters": 7,
+     "capacity": 750,
+     "share": 0.1232
     },
     "earthquake": {
      "shelters": 0,
@@ -548,9 +548,9 @@
    "zero_capacity": [],
    "hazards": {
     "flood": {
-     "shelters": 14,
-     "capacity": 1620,
-     "share": 0.1612
+     "shelters": 11,
+     "capacity": 1470,
+     "share": 0.1463
     },
     "earthquake": {
      "shelters": 5,
@@ -12317,9 +12317,9 @@
    ],
    "covered_population": 13272,
    "evacuation_ratio": 0.22,
-   "destinations": 29,
-   "capacity": 2814,
-   "excluded": 0,
+   "destinations": 18,
+   "capacity": 1934,
+   "excluded": 11,
    "undesignated": 2,
    "red_alerts": 0,
    "evacuees": {
@@ -12328,36 +12328,25 @@
     "1.2": 3504
    },
    "unplaced": {
-    "0.8": 0,
-    "1.0": 106,
-    "1.2": 690
+    "0.8": 402,
+    "1.0": 986,
+    "1.2": 1570
    },
-   "placed_max": 2814,
-   "max_ratio": 0.212,
+   "placed_max": 1934,
+   "max_ratio": 0.1457,
    "cut_off": [],
    "unreachable": [],
    "used": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 南平社區活動中心",
-    "[HUALIEN] 大同活動中心",
-    "[HUALIEN] 大榮1村社區活動中心",
-    "[HUALIEN] 大榮2村社區活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 林榮社區活動中心",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 溪口活動中心",
     "[HUALIEN] 米棧活動中心",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
     "[HUALIEN] 西林社區活動中心",
     "[HUALIEN] 見晴國民小學",
-    "[HUALIEN] 長橋社區活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳仁國小羽球館",
     "[HUALIEN] 鳳仁社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
@@ -12367,27 +12356,16 @@
     "[HUALIEN] 鳳禮,鳳智里活動中心"
    ],
    "full": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 南平社區活動中心",
-    "[HUALIEN] 大同活動中心",
-    "[HUALIEN] 大榮1村社區活動中心",
-    "[HUALIEN] 大榮2村社區活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 林榮社區活動中心",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 溪口活動中心",
     "[HUALIEN] 米棧活動中心",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
     "[HUALIEN] 西林社區活動中心",
     "[HUALIEN] 見晴國民小學",
-    "[HUALIEN] 長橋社區活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳仁國小羽球館",
     "[HUALIEN] 鳳仁社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
@@ -12399,30 +12377,30 @@
    "unused": [],
    "distance_basis": "road",
    "drive": {
-    "max_hours": 0.08,
-    "vehicles": 498,
-    "local_people": 1568,
+    "max_hours": 0.06,
+    "vehicles": 153,
+    "local_people": 1552,
     "uncounted_people": 0,
     "top": [
      {
       "label": "花46 中和路",
-      "vehicles": 120,
+      "vehicles": 84,
       "capacity_vph": 1450,
-      "hours": 0.08,
+      "hours": 0.06,
       "bridges": []
      },
      {
-      "label": "台9 花東縱谷公路",
-      "vehicles": 116,
-      "capacity_vph": 1450,
-      "hours": 0.08,
-      "bridges": []
-     },
-     {
-      "label": "未命名產業道路",
-      "vehicles": 55,
+      "label": "永福路",
+      "vehicles": 15,
       "capacity_vph": 725,
-      "hours": 0.08,
+      "hours": 0.02,
+      "bridges": []
+     },
+     {
+      "label": "台9 信義路",
+      "vehicles": 24,
+      "capacity_vph": 3400,
+      "hours": 0.01,
       "bridges": []
      }
     ]
@@ -12439,9 +12417,9 @@
    ],
    "covered_population": 13272,
    "evacuation_ratio": 0.22,
-   "destinations": 29,
-   "capacity": 2814,
-   "excluded": 0,
+   "destinations": 18,
+   "capacity": 1934,
+   "excluded": 11,
    "undesignated": 2,
    "red_alerts": 10,
    "evacuees": {
@@ -12450,36 +12428,25 @@
     "1.2": 3504
    },
    "unplaced": {
-    "0.8": 0,
-    "1.0": 106,
-    "1.2": 690
+    "0.8": 402,
+    "1.0": 986,
+    "1.2": 1570
    },
-   "placed_max": 2814,
-   "max_ratio": 0.212,
+   "placed_max": 1934,
+   "max_ratio": 0.1457,
    "cut_off": [],
    "unreachable": [],
    "used": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 南平社區活動中心",
-    "[HUALIEN] 大同活動中心",
-    "[HUALIEN] 大榮1村社區活動中心",
-    "[HUALIEN] 大榮2村社區活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 林榮社區活動中心",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 溪口活動中心",
     "[HUALIEN] 米棧活動中心",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
     "[HUALIEN] 西林社區活動中心",
     "[HUALIEN] 見晴國民小學",
-    "[HUALIEN] 長橋社區活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳仁國小羽球館",
     "[HUALIEN] 鳳仁社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
@@ -12489,27 +12456,16 @@
     "[HUALIEN] 鳳禮,鳳智里活動中心"
    ],
    "full": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 南平社區活動中心",
-    "[HUALIEN] 大同活動中心",
-    "[HUALIEN] 大榮1村社區活動中心",
-    "[HUALIEN] 大榮2村社區活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 林榮社區活動中心",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 溪口活動中心",
     "[HUALIEN] 米棧活動中心",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
     "[HUALIEN] 西林社區活動中心",
     "[HUALIEN] 見晴國民小學",
-    "[HUALIEN] 長橋社區活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳仁國小羽球館",
     "[HUALIEN] 鳳仁社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
@@ -14011,9 +13967,9 @@
    ],
    "covered_population": 12651,
    "evacuation_ratio": 0.22,
-   "destinations": 26,
-   "capacity": 3050,
-   "excluded": 0,
+   "destinations": 17,
+   "capacity": 2270,
+   "excluded": 9,
    "undesignated": 0,
    "red_alerts": 0,
    "evacuees": {
@@ -14023,65 +13979,48 @@
    },
    "unplaced": {
     "0.8": 0,
-    "1.0": 0,
-    "1.2": 290
+    "1.0": 513,
+    "1.2": 1070
    },
-   "placed_max": 3050,
-   "max_ratio": 0.2411,
+   "placed_max": 2270,
+   "max_ratio": 0.1794,
    "cut_off": [],
    "unreachable": [],
    "used": [
-    "[HUALIEN] 光復國中",
     "[HUALIEN] 光復自強外役監獄",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
     "[HUALIEN] 富興社區活動中心",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
     "[HUALIEN] 鳳林國中進德堂",
     "[HUALIEN] 鳳林鎮公所",
     "[HUALIEN] 鳳林鎮藝文中心"
    ],
    "full": [
-    "[HUALIEN] 光復國中",
     "[HUALIEN] 光復自強外役監獄",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
     "[HUALIEN] 富興社區活動中心",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
+    "[HUALIEN] 鳳林國中進德堂",
     "[HUALIEN] 鳳林鎮公所",
     "[HUALIEN] 鳳林鎮藝文中心"
    ],
@@ -14089,34 +14028,32 @@
    "distance_basis": "road",
    "drive": {
     "max_hours": 0.15,
-    "vehicles": 796,
-    "local_people": 794,
+    "vehicles": 696,
+    "local_people": 531,
     "uncounted_people": 0,
     "top": [
      {
       "label": "花46 中和路",
-      "vehicles": 222,
+      "vehicles": 216,
       "capacity_vph": 1450,
       "hours": 0.15,
       "bridges": []
      },
      {
-      "label": "縣193/花46 山興路",
-      "vehicles": 204,
+      "label": "縣193 山興路",
+      "vehicles": 199,
       "capacity_vph": 1450,
       "hours": 0.14,
       "bridges": [
-       "興華橋"
+       "興益橋"
       ]
      },
      {
-      "label": "台9 中興橋",
-      "vehicles": 197,
+      "label": "台9 中山路一段",
+      "vehicles": 198,
       "capacity_vph": 1450,
       "hours": 0.14,
-      "bridges": [
-       "中興橋"
-      ]
+      "bridges": []
      }
     ]
    }
@@ -14132,9 +14069,9 @@
    ],
    "covered_population": 12651,
    "evacuation_ratio": 0.22,
-   "destinations": 26,
-   "capacity": 3050,
-   "excluded": 0,
+   "destinations": 17,
+   "capacity": 2270,
+   "excluded": 9,
    "undesignated": 0,
    "red_alerts": 20,
    "evacuees": {
@@ -14143,65 +14080,47 @@
     "1.2": 3340
    },
    "unplaced": {
-    "0.8": 0,
-    "1.0": 33,
-    "1.2": 590
+    "0.8": 256,
+    "1.0": 813,
+    "1.2": 1370
    },
-   "placed_max": 2750,
-   "max_ratio": 0.2174,
+   "placed_max": 1970,
+   "max_ratio": 0.1557,
    "cut_off": [],
    "unreachable": [
     "[HUALIEN] 光復自強外役監獄"
    ],
    "used": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
     "[HUALIEN] 富興社區活動中心",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
     "[HUALIEN] 鳳林國中進德堂",
     "[HUALIEN] 鳳林鎮公所",
     "[HUALIEN] 鳳林鎮藝文中心"
    ],
    "full": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
     "[HUALIEN] 富興社區活動中心",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
     "[HUALIEN] 鳳林國中進德堂",
     "[HUALIEN] 鳳林鎮公所",
@@ -15344,9 +15263,9 @@
    ],
    "covered_population": 10100,
    "evacuation_ratio": 0.22,
-   "destinations": 26,
-   "capacity": 3080,
-   "excluded": 0,
+   "destinations": 17,
+   "capacity": 2300,
+   "excluded": 9,
    "undesignated": 1,
    "red_alerts": 0,
    "evacuees": {
@@ -15357,95 +15276,81 @@
    "unplaced": {
     "0.8": 0,
     "1.0": 0,
-    "1.2": 0
+    "1.2": 366
    },
-   "placed_max": 3080,
-   "max_ratio": 0.305,
+   "placed_max": 2300,
+   "max_ratio": 0.2277,
    "cut_off": [],
    "unreachable": [],
    "used": [
-    "[HUALIEN] 光復國中",
     "[HUALIEN] 光復自強外役監獄",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
+    "[HUALIEN] 鳳林國中進德堂",
     "[HUALIEN] 鳳林鎮公所",
     "[HUALIEN] 鳳林鎮藝文中心",
     "[HUALIEN] 鳳禮,鳳智里活動中心"
    ],
    "full": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
+    "[HUALIEN] 光復自強外役監獄",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
+    "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
-    "[HUALIEN] 鳳信社區活動中心"
+    "[HUALIEN] 鳳信社區活動中心",
+    "[HUALIEN] 鳳林鎮藝文中心",
+    "[HUALIEN] 鳳禮,鳳智里活動中心"
    ],
-   "unused": [
-    "[HUALIEN] 鳳林國中進德堂"
-   ],
+   "unused": [],
    "distance_basis": "road",
    "drive": {
-    "max_hours": 0.14,
-    "vehicles": 560,
-    "local_people": 821,
+    "max_hours": 0.17,
+    "vehicles": 675,
+    "local_people": 535,
     "uncounted_people": 0,
     "top": [
      {
       "label": "台9 中興橋",
-      "vehicles": 196,
+      "vehicles": 254,
       "capacity_vph": 1450,
-      "hours": 0.14,
+      "hours": 0.17,
       "bridges": [
        "中興橋"
       ]
      },
      {
-      "label": "花54 民權街",
-      "vehicles": 128,
+      "label": "花46 中和路",
+      "vehicles": 159,
       "capacity_vph": 1450,
-      "hours": 0.09,
-      "bridges": [
-       "大興橋"
-      ]
+      "hours": 0.11,
+      "bridges": []
      },
      {
-      "label": "花45",
-      "vehicles": 74,
+      "label": "縣193 山興路",
+      "vehicles": 143,
       "capacity_vph": 1450,
-      "hours": 0.05,
-      "bridges": []
+      "hours": 0.1,
+      "bridges": [
+       "山興二號橋",
+       "興益橋"
+      ]
      }
     ]
    }
@@ -15461,9 +15366,9 @@
    ],
    "covered_population": 10100,
    "evacuation_ratio": 0.22,
-   "destinations": 26,
-   "capacity": 3080,
-   "excluded": 0,
+   "destinations": 17,
+   "capacity": 2300,
+   "excluded": 9,
    "undesignated": 1,
    "red_alerts": 13,
    "evacuees": {
@@ -15474,64 +15379,49 @@
    "unplaced": {
     "0.8": 0,
     "1.0": 0,
-    "1.2": 0
+    "1.2": 366
    },
-   "placed_max": 3080,
-   "max_ratio": 0.305,
+   "placed_max": 2300,
+   "max_ratio": 0.2277,
    "cut_off": [],
    "unreachable": [],
    "used": [
-    "[HUALIEN] 光復國中",
     "[HUALIEN] 光復自強外役監獄",
-    "[HUALIEN] 光復鄉公所",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
     "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
     "[HUALIEN] 鳳信社區活動中心",
+    "[HUALIEN] 鳳林國中進德堂",
     "[HUALIEN] 鳳林鎮公所",
     "[HUALIEN] 鳳林鎮藝文中心",
     "[HUALIEN] 鳳禮,鳳智里活動中心"
    ],
    "full": [
-    "[HUALIEN] 光復國中",
-    "[HUALIEN] 光復鄉公所",
+    "[HUALIEN] 光復自強外役監獄",
     "[HUALIEN] 光復鄉立托兒所",
-    "[HUALIEN] 大同活動中心",
     "[HUALIEN] 大富國小",
     "[HUALIEN] 大興國小",
     "[HUALIEN] 大興活動中心",
-    "[HUALIEN] 太巴塱國小",
-    "[HUALIEN] 明利社區活動中心",
-    "[HUALIEN] 東富國小",
     "[HUALIEN] 森榮里辦公處",
+    "[HUALIEN] 樂活會館",
     "[HUALIEN] 砂荖活動中心",
     "[HUALIEN] 花東山琉璃禪寺",
     "[HUALIEN] 萬榮社區活動中心",
-    "[HUALIEN] 萬榮鄉立幼兒園",
     "[HUALIEN] 西南活動中心",
-    "[HUALIEN] 長橋社區活動中心",
     "[HUALIEN] 馬佛活動中心",
-    "[HUALIEN] 馬太鞍社區活動中心",
-    "[HUALIEN] 鳳信社區活動中心"
+    "[HUALIEN] 鳳信社區活動中心",
+    "[HUALIEN] 鳳林鎮藝文中心",
+    "[HUALIEN] 鳳禮,鳳智里活動中心"
    ],
-   "unused": [
-    "[HUALIEN] 鳳林國中進德堂"
-   ],
+   "unused": [],
    "distance_basis": "road",
    "drive": null
   },
@@ -18114,28 +18004,28 @@
    "unused": 0
   },
   "[HUALIEN] 光復國中": {
-   "used": 6,
-   "full": 6,
+   "used": 3,
+   "full": 3,
    "unused": 0
   },
   "[HUALIEN] 光復鄉公所": {
-   "used": 6,
-   "full": 5,
+   "used": 3,
+   "full": 2,
    "unused": 0
   },
   "[HUALIEN] 大同活動中心": {
-   "used": 6,
-   "full": 5,
+   "used": 3,
+   "full": 2,
    "unused": 0
   },
   "[HUALIEN] 東富國小": {
-   "used": 6,
-   "full": 4,
+   "used": 3,
+   "full": 1,
    "unused": 0
   },
   "[HUALIEN] 樂活會館": {
    "used": 6,
-   "full": 3,
+   "full": 4,
    "unused": 0
   },
   "[HUALIEN] 溪口活動中心": {
@@ -18159,9 +18049,9 @@
    "unused": 0
   },
   "[HUALIEN] 鳳林國中進德堂": {
-   "used": 3,
-   "full": 2,
-   "unused": 3
+   "used": 4,
+   "full": 3,
+   "unused": 2
   },
   "[HUALIEN] 鳳林鎮公所": {
    "used": 6,
@@ -18170,32 +18060,17 @@
   },
   "[HUALIEN] 鳳林鎮藝文中心": {
    "used": 6,
-   "full": 3,
+   "full": 4,
    "unused": 0
   },
   "[HUALIEN] 太巴塱國小": {
-   "used": 5,
-   "full": 5,
+   "used": 2,
+   "full": 2,
    "unused": 1
   },
   "[HUALIEN] 南平社區活動中心": {
    "used": 1,
    "full": 1,
-   "unused": 0
-  },
-  "[HUALIEN] 大榮1村社區活動中心": {
-   "used": 1,
-   "full": 1,
-   "unused": 0
-  },
-  "[HUALIEN] 大榮2村社區活動中心": {
-   "used": 1,
-   "full": 1,
-   "unused": 0
-  },
-  "[HUALIEN] 明利社區活動中心": {
-   "used": 3,
-   "full": 3,
    "unused": 0
   },
   "[HUALIEN] 林榮社區活動中心": {
@@ -18213,11 +18088,6 @@
    "full": 3,
    "unused": 0
   },
-  "[HUALIEN] 萬榮鄉立幼兒園": {
-   "used": 3,
-   "full": 3,
-   "unused": 0
-  },
   "[HUALIEN] 西林社區活動中心": {
    "used": 2,
    "full": 2,
@@ -18226,16 +18096,6 @@
   "[HUALIEN] 見晴國民小學": {
    "used": 1,
    "full": 1,
-   "unused": 0
-  },
-  "[HUALIEN] 長橋社區活動中心": {
-   "used": 3,
-   "full": 3,
-   "unused": 0
-  },
-  "[HUALIEN] 馬太鞍社區活動中心": {
-   "used": 3,
-   "full": 3,
    "unused": 0
   },
   "[HUALIEN] 鳳仁社區活動中心": {
@@ -18250,7 +18110,7 @@
   },
   "[HUALIEN] 鳳禮,鳳智里活動中心": {
    "used": 2,
-   "full": 1,
+   "full": 2,
    "unused": 0
   },
   "[HUALIEN] 三民社區活動中心": {
@@ -18455,7 +18315,7 @@
   },
   "[HUALIEN] 光復自強外役監獄": {
    "used": 6,
-   "full": 3,
+   "full": 4,
    "unused": 0
   },
   "[HUALIEN] 光復鄉立托兒所": {
