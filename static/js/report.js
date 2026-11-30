@@ -125,7 +125,7 @@
 
         document.getElementById('towns-lead').textContent =
             '只用資料，沒有假設：鄉鎮內的登記容量占鄉鎮人口幾 %。強震只算列為震災適用的避難所，淹水只算列為水災適用、' +
-            `而且不在土石流潛勢範圍內的。長條以疏散比例（強震 ${pct(ratios.earthquake)}、淹水 ${pct(ratios.flood)}）為滿格，` +
+            `而且不在土石流潛勢範圍與堰塞湖等警戒區村里內的。長條以疏散比例（強震 ${pct(ratios.earthquake)}、淹水 ${pct(ratios.flood)}）為滿格，` +
             `琥珀色是不到疏散比例，紅色是不到 ${pct(LOW_SHARE)}。`;
         document.getElementById('scenarios-lead').textContent =
             `每個鄉鎮以人口重心為中心、半徑 ${meta.radius_km} 公里，跟地圖上的模擬同一套算法（沿路網步行、最小成本流），避難所當成空的。` +
