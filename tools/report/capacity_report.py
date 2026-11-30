@@ -96,7 +96,7 @@ def run_scenario(repo, model, town: dict, kind: str, alerts: int = 0) -> dict | 
         plans = {f: nobody_placed(round(population["estimated_evacuees"] * f)) for f in DEMAND_FACTORS}
         plans["all"] = nobody_placed(population["covered_population"])
         return summarize_scenario(town, kind, RADIUS_KM, population, dest, plans,
-                                  excluded=len(chosen.excluded), not_designated=len(chosen.undesignated), alerts=alerts)
+                                  excluded=len(chosen.unusable), not_designated=len(chosen.undesignated), alerts=alerts)
     # 起點用「所有受影響的人都疏散」產生，各種疏散人數共用同一組起點與路網成本
     everyone = origins_from({**population, "estimated_evacuees": population["covered_population"]}, lat, lon)
     road_m = evacuation_road_distances(repo, everyone, dest, chosen.hazard, MODE)
@@ -110,7 +110,7 @@ def run_scenario(repo, model, town: dict, kind: str, alerts: int = 0) -> dict | 
     # 紅色警戒情境看的是被切斷的村里，不另外跑開車
     drive = None if kind == "flood_red" else drive_bottlenecks(repo, population, lat, lon, dest, chosen.hazard)
     return summarize_scenario(town, kind, RADIUS_KM, population, dest, plans,
-                              excluded=len(chosen.excluded), not_designated=len(chosen.undesignated), alerts=alerts,
+                              excluded=len(chosen.unusable), not_designated=len(chosen.undesignated), alerts=alerts,
                               drive=drive)
 
 
@@ -162,7 +162,7 @@ def main() -> int:
     repo, model = ShelterRepository(), PopulationModel()
     shelters = empty(repo.get_all_shelters())
     flood = destinations_for(repo, shelters, "flood")
-    towns = township_capacity(model.townships, shelters, {"flood": set(flood.excluded)})
+    towns = township_capacity(model.townships, shelters, {"flood": flood.unusable})
     refs = debris_refs(repo)
     centers = [t for t in model.townships if not args.township or t["name"] in args.township]
 
