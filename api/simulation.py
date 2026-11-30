@@ -64,6 +64,8 @@ async def simulate(request: SimulateRequest, http_request: Request, x_api_key: s
     plan["near_hazard"] = near
     plan["hazard"] = hazard if excluded or near else None
     plan["undesignated"] = not_designated
+    # 位在主管機關劃定的警戒區村里（例如馬太鞍溪堰塞湖下游），一樣不當目的地
+    plan["warning_zone"] = chosen.warning
     plan["designation"] = DESIGNATED_HAZARD.get(request.type)
 
     deps.chat_service.set_simulation({
