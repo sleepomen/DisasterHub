@@ -1,0 +1,21 @@
+{
+  "note": "主管機關劃定、潛勢圖資沒有的警戒區，以村里為單位。淹水模擬時，位在這些村里的避難所不當疏散目的地（services/simulation/warning_zones.py）。每一筆附出處；警戒解除、範圍改變時改這裡",
+  "zones": [
+    {
+      "name": "馬太鞍溪堰塞湖警戒區",
+      "name_en": "the Mataian Creek barrier lake warning zone",
+      "hazards": ["flood"],
+      "villages": {
+        "光復鄉": ["大平村", "大同村", "大安村", "大馬村", "大華村", "北富村", "東富村"],
+        "鳳林鎮": ["長橋里", "山興里", "大榮里", "北林里"],
+        "萬榮鄉": ["明利村"]
+      },
+      "why": "2025-09-23 堰塞湖溢流淹進光復市區；實際收容所開在警戒區外（evals/datasets/events/mataian_2025.json、docs/evaluation.md 的真實事件對照）",
+      "source": {
+        "url": "https://udn.com/news/story/7266/9622376",
+        "published": "2026-07-12",
+        "quote": "光復鄉大平、大同、大安、大馬、大華、北富、東富等村，鳳林鎮長橋、山興、大榮、北林等里，以及萬榮鄉明利村及明利村馬太鞍部落"
+      }
+    }
+  ]
+}
