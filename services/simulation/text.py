@@ -10,6 +10,7 @@
 """
 from services.chat.shelter_names import display_name
 from services.simulation.evacuation import HAZARD_LABELS
+from services.simulation.warning_zones import zone_name_en
 from services.web.i18n import HAZARD_EN, place_en
 
 DISASTER_TYPE_LABELS = {"earthquake": "強震", "flood": "淹水", "fire": "火災"}
@@ -128,6 +129,29 @@ def near_hazard_note(info: dict, label: str) -> str:
     return f"距{label} {'、'.join(info['refs'])} 約 {info['distance_m']} 公尺"
 
 
+def _by_zone(warning: dict[str, list[str]]) -> dict[str, list[str]]:
+    """{避難所: [警戒區]} → {警戒區: [避難所]}，名稱排序固定"""
+    out: dict[str, list[str]] = {}
+    for name, zones in sorted(warning.items()):
+        for zone in zones:
+            out.setdefault(zone, []).append(name)
+    return dict(sorted(out.items()))
+
+
+def warning_zone_notes(plan: dict, lang: str = "zh") -> list[tuple[str, str]]:
+    """位在主管機關劃定的警戒區村里、不當目的地的避難所（kind 跟潛勢範圍一樣是 excluded）"""
+    notes = []
+    for zone, names in _by_zone((plan or {}).get("warning_zone") or {}).items():
+        if lang == "en":
+            joined = ", ".join(display_name(n) for n in names)
+            notes.append(("excluded", f"These shelters are in the villages of {zone_name_en(zone)} "
+                                      f"and were not used as evacuation destinations: {joined}."))
+        else:
+            joined = "、".join(display_name(n) for n in names)
+            notes.append(("excluded", f"以下避難所位於{zone}的村里內，本次未列為疏散目的地：{joined}。"))
+    return notes
+
+
 def hazard_notes(plan: dict, lang: str = "zh") -> list[tuple[str, str]]:
     """
     [(kind, 句子)]：位在潛勢範圍內而被排除（excluded）、靠近範圍但照常分配（near）、
@@ -146,6 +170,7 @@ def hazard_notes(plan: dict, lang: str = "zh") -> list[tuple[str, str]]:
         if excluded:
             names = ", ".join(f"{display_name(name)} ({', '.join(refs)})" for name, refs in sorted(excluded.items()))
             notes.append(("excluded", f"These shelters are inside {label} and were not used as evacuation destinations: {names}."))
+        notes += warning_zone_notes(plan, "en")
         if near:
             names = ", ".join(
                 f"{display_name(name)} ({', '.join(info['refs'])}, about {info['distance_m']} m away)"
@@ -165,6 +190,7 @@ def hazard_notes(plan: dict, lang: str = "zh") -> list[tuple[str, str]]:
     if excluded:
         names = "、".join(f"{display_name(name)}（{'、'.join(refs)}）" for name, refs in sorted(excluded.items()))
         notes.append(("excluded", f"以下避難所位於{label}內，本次未列為疏散目的地：{names}。"))
+    notes += warning_zone_notes(plan, "zh")
     if near:
         names = "、".join(
             f"{display_name(name)}（{near_hazard_note(info, label)}）" for name, info in sorted(near.items())
@@ -285,11 +311,19 @@ def unplaced_lines(sim: dict, lang: str = "zh") -> list[str]:
 
 
 def _not_destinations(plan: dict) -> dict[str, str]:
-    """沒有列為疏散目的地的避難所 → 原因（excluded / undesignated / unreachable）"""
+    """沒有列為疏散目的地的避難所 → 原因（excluded / warning_zone / undesignated / unreachable）"""
     reasons = dict.fromkeys(plan.get("unreachable") or [], "unreachable")
     reasons |= dict.fromkeys(plan.get("undesignated") or [], "undesignated")
+    reasons |= dict.fromkeys(plan.get("warning_zone") or {}, "warning_zone")
     reasons |= dict.fromkeys(plan.get("excluded") or {}, "excluded")
     return reasons
+
+
+def _zone_of(plan: dict, name: str, lang: str) -> str:
+    zones = (plan.get("warning_zone") or {}).get(name) or []
+    if lang == "en":
+        return ", ".join(zone_name_en(z) for z in zones)
+    return "、".join(zones)
 
 
 def impacted_lines(sim: dict, lang: str = "zh") -> list[str]:
@@ -304,12 +338,13 @@ def impacted_lines(sim: dict, lang: str = "zh") -> list[str]:
         label = HAZARD_LABELS_EN.get(plan.get("hazard"), "a hazard zone")
         notes = {
             "excluded": f" (inside {label}; not used as a destination)",
+            "warning_zone": " (in the villages of {zone}; not used as a destination)",
             "undesignated": f" (not designated for {HAZARD_EN.get(designation, designation)}; not used as a destination)",
             "unreachable": " (no safe road; not used as a destination)",
         }
         lines = [f"{len(impacted)} shelters are affected:"]
         for i, s in enumerate(impacted, 1):
-            note = notes.get(reasons.get(s.name), "")
+            note = notes.get(reasons.get(s.name), "").format(zone=_zone_of(plan, s.name, lang))
             if not note and s.name in near:
                 info = near[s.name]
                 note = f" (about {info['distance_m']} m from {', '.join(info['refs'])}; still used, take care during heavy rain)"
@@ -319,12 +354,13 @@ def impacted_lines(sim: dict, lang: str = "zh") -> list[str]:
     label = HAZARD_LABELS.get(plan.get("hazard"), "災害潛勢區域")
     notes = {
         "excluded": f"（位於{label}內，本次未列為疏散目的地）",
+        "warning_zone": "（位於{zone}的村里內，本次未列為疏散目的地）",
         "undesignated": f"（適用災害不含{designation}，本次未列為疏散目的地）",
         "unreachable": "（聯外道路被封閉，本次未列為疏散目的地）",
     }
     lines = [f"受影響避難所共 {len(impacted)} 個："]
     for i, s in enumerate(impacted, 1):
-        note = notes.get(reasons.get(s.name), "")
+        note = notes.get(reasons.get(s.name), "").format(zone=_zone_of(plan, s.name, lang))
         if not note and s.name in near:
             note = f"（{near_hazard_note(near[s.name], label)}，仍列為疏散目的地，豪雨期間請留意）"
         lines.append(f"{i}. {display_name(s.name)}：容量 {s.capacity} 人，"
