@@ -34,8 +34,6 @@ NO_NEARBY_REPLY = "附近沒有找到避難所資料。本系統只涵蓋宜蘭�
 NEEDS_COORDS_REPLY = "請提供您的座標以便查詢最近的避難所。例如：緯度 23.99 經度 121.60"
 GENERIC_ERROR = "查詢避難所資料時發生錯誤，請稍後再試。"
 AI_UNAVAILABLE = "AI 服務目前無法使用，請稍後再試。"
-# 串流中途斷掉：前面已經吐出來的文字留著，後面補一句讓使用者知道答案沒講完
-STREAM_INTERRUPTED = "（回答中斷，請稍後再試。）"
 
 
 # 英文模式的固定回覆（services/web/i18n.py 的第一階段：回答用英文，問題仍以中文最準）。
@@ -75,7 +73,6 @@ EN_REPLIES = {
     ),
     GENERIC_ERROR: "Something went wrong while looking up shelter data. Please try again later.",
     AI_UNAVAILABLE: "The AI service is unavailable at the moment. Please try again later.",
-    STREAM_INTERRUPTED: "(The answer was interrupted. Please try again later.)",
 }
 
 

@@ -7,7 +7,8 @@ llama3.2:3b 逐字重抄一遍：清單題 p50 約 40 秒，而且會抄錯—�
 防災知識題改成直接給原文之後從 11 秒變成不到 1 秒、編造歸零（見 services/retrieval/knowledge.py），這裡是同一個做法。
 
 只處理已經確定「要哪些避難所」的情況：規則層的條件，或路網算好的最近幾間。
-沒有任何條件的純語意題（「知本附近」）top-k 裡混著不相干的，仍交給模型挑。
+沒有任何條件的純語意題（「外役監」）top-k 裡混著不相干的，仍交給模型挑，但模型只給編號，
+回答一樣由這裡寫（chosen_answer）。
 
 英文模式（lang="en"）：避難所名稱與地址保留中文（資料沒有英文，現場招牌也是中文），其餘用英文
 """
@@ -180,17 +181,31 @@ def _compose_en(plan, result, metas: list[dict]) -> str | None:
 RELATED_LIST = 5
 
 
-def related_answer(metas: list[dict], lang: str = "zh") -> str:
+def chosen_answer(metas: list[dict], lang: str = "zh") -> str:
     """
-    輕量模式的純語意題：沒有模型替使用者挑，就照檢索順序列出最接近的幾間，並說明這只是字面或語意上接近，
-    請使用者指定鄉鎮、設施或名稱。有模型時這一題交給模型（見 compose 的說明）
+    純語意題由模型挑出的避難所（模型只給編號，名稱與數字都由這裡寫）。
+    只挑一間時跟點名題一樣給完整資料，挑了幾間就一間一行
+    """
+    if len(metas) == 1:
+        return shelter_detail(metas[0], lang)
+    head = "Shelters matching your question:" if lang == "en" else "跟問題相符的避難所："
+    return f"{head}\n{_bullets(metas, lang)}"
+
+
+def related_answer(metas: list[dict], lang: str = "zh", lite: bool = True) -> str:
+    """
+    純語意題沒有模型替使用者挑時，照檢索順序列出最接近的幾間，並說明這只是字面或語意上接近，
+    請使用者指定鄉鎮、設施或名稱。lite=True 是輕量模式（沒有模型）；False 是模型沒挑出任何一間、
+    或它的回覆解析不了。說明裡不用「沒有找到」：評測把那句當成拒答，這裡是有列出避難所的
     """
     shown = metas[:RELATED_LIST]
     if lang == "en":
-        return (f"The {len(shown)} shelters closest to your question (lightweight mode: listed in search order, "
-                "not checked by a language model):\n" + _bullets(shown, "en")
+        why = ("lightweight mode: listed in search order, not checked by a language model" if lite
+               else "listed in search order; the language model could not tell which one you mean")
+        return (f"The {len(shown)} shelters closest to your question ({why}):\n" + _bullets(shown, "en")
                 + "\n\nName a township, a facility type or a shelter for a more precise answer.")
-    return (f"跟問題最接近的 {len(shown)} 間避難所（輕量模式：依檢索順序列出，沒有經過語言模型挑選）：\n"
+    why = "輕量模式：依檢索順序列出，沒有經過語言模型挑選" if lite else "依檢索順序列出，語言模型判斷不出問的是哪一間"
+    return (f"跟問題最接近的 {len(shown)} 間避難所（{why}）：\n"
             + _bullets(shown, lang) + "\n\n指定鄉鎮、設施類型或避難所名稱，可以得到更準確的答案。")
 
 

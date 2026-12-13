@@ -1,5 +1,6 @@
 """
-聊天服務：依問題類型組出資料（context）或直接回答（early_reply），需要時交給模型生成，並做回答防護。
+聊天服務：依問題類型組出資料（context）或直接回答（early_reply）。需要模型時，模型只從資料裡挑避難所編號，
+回答一樣由程式寫（model_answer）。
 
 拆出去的部分：
 - services/chat/intent.py      問句要走哪條路、抓座標
@@ -13,12 +14,12 @@ import copy
 import logging
 import threading
 import time
+from dataclasses import dataclass, field
 
 import config
 from services.chat import english_query, intent, llm_client, query_rules
 from services.chat.alert_answer import alert_answer, asks_current_alerts
-from services.chat.answer_guard import LineGuard, filter_lines, supported_names
-from services.chat.direct_answer import nearest_answer, related_answer
+from services.chat.direct_answer import chosen_answer, nearest_answer, related_answer
 from services.chat.replies import (
     AI_UNAVAILABLE,
     GENERIC_ERROR,
@@ -30,7 +31,6 @@ from services.chat.replies import (
     NO_RELEVANT_REPLY,
     NO_SIMULATION_REPLY,
     NOT_SIMULATED_REPLY,
-    STREAM_INTERRUPTED,
     data_info_reply,
     tr,
     unknown_place_reply,
@@ -48,7 +48,6 @@ from services.retrieval.knowledge import (
     knowledge_answer,
     knowledge_context,
     knowledge_text,
-    shelter_part,
     sources_text,
 )
 from services.retrieval.shelter_profile import aliases_of
@@ -66,13 +65,37 @@ OUTCOME_COUNTERS = (
     "chat.answer.direct",
     "chat.answer.generated",
     "chat.generation.ok",
-    # 回答防護拿掉的行數（提到 prompt 以外的避難所）
-    "chat.guard.dropped_lines",
-    "chat.generation.interrupted",
+    # 模型一間都沒挑、或回覆解析不了，改照檢索順序列出
+    "chat.generation.fallback",
     "chat.generation.unavailable",
-    "chat.generation.empty",
 )
 metrics.register(*OUTCOME_COUNTERS)
+
+
+class ShelterContext(str):
+    """
+    要交給模型挑的資料：文字跟以前一樣（評測拿它算分、混合題前面接知識段落），
+    另外帶著檢索到的那幾筆 Hit，模型挑的編號才對得回 metadata
+    """
+    hits: list
+
+    def __new__(cls, text: str, hits: list):
+        obj = super().__new__(cls, text)
+        obj.hits = list(hits)
+        return obj
+
+
+@dataclass
+class ModelAnswer:
+    """model_answer 的結果。raw 是 Ollama 的原始回應（評測要 token 數與 done_reason）"""
+    text: str
+    ids: list[str]
+    chosen: list[str] | None
+    raw: dict = field(default_factory=dict)
+
+    @property
+    def fallback(self) -> bool:
+        return not self.chosen
 
 
 class ChatService:
@@ -294,7 +317,7 @@ class ChatService:
             note = tr(early_reply, lang) if early_reply and early_reply != NO_RELEVANT_REPLY else ""
             parts = [knowledge_text(chunks, lang), note, sources_text(chunks, lang)]
             return None, "\n\n".join(part for part in parts if part)
-        return f"{knowledge_context(hits)}\n\n{SHELTER_HEADER}\n{context}", None
+        return ShelterContext(f"{knowledge_context(hits)}\n\n{SHELTER_HEADER}\n{context}", context.hits), None
 
     def _related_topics(self, knowledge, chunks: list[KnowledgeChunk], lang: str) -> str:
         """字面向量（輕量模式）時，在知識回答後面附上其他可能相關的段落標題；bge-m3 夠準，不附"""
@@ -435,7 +458,7 @@ class ChatService:
             # 輕量模式：沒有模型可以挑，照檢索順序列出最接近的幾間
             metrics.incr("chat.answer.direct")
             return None, related_answer([h.metadata for h in result.hits or []], lang)
-        return result.text, None
+        return ShelterContext(result.text, result.hits or []), None
 
     def _shelter_metadata(self) -> list[dict] | None:
         try:
@@ -498,53 +521,49 @@ class ChatService:
             return None
         return unknown_shelter_reply(name, shelters, lang)
 
-    def build_prompt(self, user_message: str, shelter_context: str, lang: str = "zh") -> str:
+    def build_prompt(self, user_message: str, context: ShelterContext) -> tuple[str, list[str]]:
         """
-        不附模擬摘要：模擬追問已經由程式回答，走到這裡的是一般檢索。以前一般檢索也附摘要時，
-        小模型會把兩份資料混在一起（南山附近淹水模擬中問「我們一家五口可以去哪」，回答把模擬裡的南山國小
-        配上另一間學校的鄉鎮與容量）。收容人數已經回寫進資料庫與向量文件，檢索看到的負載跟模擬一致。
+        回傳 (prompt, 編號)。每一筆檢索結果一行，開頭是編號（S1、S2…），模型只回編號。
 
-        混合題只把避難所那一段和問避難所的那半句交給模型：知識原文由程式另外送，
-        整句都給的話模型會順手回答「颱風要準備什麼」，又回到自己改寫的老問題
+        不附模擬摘要：模擬追問已經由程式回答，走到這裡的是一般檢索。收容人數已經回寫進資料庫與向量文件，
+        檢索看到的負載跟模擬一致。別名留在資料裡：以前拿掉是因為模型會照抄成「宜蘭國小（宜蘭國民小學）」，
+        現在名稱由程式寫，別名只會幫模型認出「外役監」指的是哪一間。
+
+        混合題只把問避難所的那半句交給模型：知識原文由程式另外送
         """
-        if KNOWLEDGE_HEADER in shelter_context:
-            shelter_context = shelter_part(shelter_context)
+        if KNOWLEDGE_HEADER in context:
             user_message = query_rules.shelter_clauses(user_message)
-        full_context = f"{SHELTER_HEADER}\n{shelter_context}"
+        ids = [f"S{i}" for i in range(1, len(context.hits) + 1)]
+        rows = "\n".join(f"{i}：{h.document}" for i, h in zip(ids, context.hits, strict=True))
+        prompt = f"{SHELTER_HEADER}\n{rows}\n\n【使用者問題】\n{user_message}"
+        return prompt, ids
 
-        if lang == "en":
-            return f"""{full_context}
-
-【使用者問題】
-{user_message}
-
-Instructions:
-1. Answer directly from the data above, starting with the shelter name exactly as written in Chinese.
-   For one shelter, give its address, capacity, current occupancy and free spaces.
-2. For several shelters, one per line: "Name: township, capacity N, M spaces left". List every matching shelter.
-3. Copy the numbers exactly; do not add them up or change them.
-4. Write the answer in English, but keep every shelter name and address in Chinese."""
-
-        # 列舉題（一個縣 20 筆）要能在 num_predict 內列完，所以規定每間一行、只講關鍵欄位
-        return f"""{full_context}
-
-【使用者問題】
-{user_message}
-
-回答要求：
-1. 直接用上面的資料回答，回答時先寫出避難所名稱。問某一間避難所時只回答那一間，引用該筆的地址、容量、目前收容人數與剩餘空位。
-2. 列舉多間避難所時每間一行，格式「名稱：鄉鎮，容量 N 人，剩餘空位 M 人」，把資料裡符合的全部列完，不要省略。
-3. 資料裡的數字原樣引用，不要自行加總或改寫。
-4. 只能用繁體中文，不得出現英文。"""
+    def model_answer(self, user_message: str, context: ShelterContext, lang: str = "zh") -> ModelAnswer:
+        """
+        模型挑編號，程式依編號寫回答（direct_answer.chosen_answer）。一間都沒挑、或回覆解析不了時，
+        照檢索順序列出最接近的幾間，跟輕量模式一樣（2026-11 評測裡這幾題不叫模型時 recall 是 5/5）。
+        Ollama 連不上、逾時照樣拋例外，由呼叫端轉成使用者訊息
+        """
+        prompt, ids = self.build_prompt(user_message, context)
+        raw = self.choose(prompt, ids)
+        chosen = llm_client.chosen_ids(raw.get("response") or "", ids)
+        metas = [h.metadata for h in context.hits]
+        if chosen:
+            by_id = dict(zip(ids, metas, strict=True))
+            text = chosen_answer([by_id[i] for i in chosen], lang)
+        else:
+            text = related_answer(metas, lang, lite=False)
+        return ModelAnswer(text, ids, chosen, raw)
 
     def chat_stream(self, user_message: str, lang: str = "zh"):
         """
-        串流回答：逐段 yield 事件 dict，type 有 delta（文字片段）與 error（固定錯誤句）。
+        回答：逐段 yield 事件 dict，type 有 delta（文字片段）與 error（固定錯誤句）。
         跟 chat() 一樣不對外拋例外，所有錯誤都轉成使用者看得懂的訊息，
-        呼叫端只負責把 text 接起來或往下送。lang="en" 時回答用英文；英文問句在 build_context 改寫成中文關鍵字
+        呼叫端只負責把 text 接起來或往下送。lang="en" 時回答用英文；英文問句在 build_context 改寫成中文關鍵字。
+        模型只回幾個編號，所以不再逐字串流：整段拿完、由程式寫好再一次送出
         """
         started = time.monotonic()
-        # 錯字在這裡就改掉：prompt 裡的問題也要是真實名稱，模型才不會照抄錯字回答
+        # 錯字在這裡就改掉：prompt 裡的問題也要是真實名稱，模型才挑得到那一間
         user_message, typo = self.correct_typo(user_message, lang)
         try:
             shelter_context, early_reply = self.build_context(user_message, lang)
@@ -565,56 +584,26 @@ Instructions:
         metrics.incr("chat.answer.generated")
         if typo:
             yield {"type": "delta", "text": typo + "\n"}
-        # 混合題：知識原文由程式先送出，模型只負責後面的避難所清單；出處附在最後
+        # 混合題：知識原文由程式先送出，模型只負責挑避難所；出處附在最後
         cited = self.knowledge_chunks(shelter_context)
         if cited:
             yield {"type": "delta", "text": knowledge_text(cited, lang) + "\n\n"}
-        prompt = self.build_prompt(user_message, shelter_context, lang=lang)
-        reply_chars = 0
-        guard = LineGuard(self.prompt_names(prompt))
         try:
-            for chunk in self.generate_stream(prompt, lang):
-                reply_chars += len(chunk)
-                text = guard.feed(chunk)
-                if text:
-                    yield {"type": "delta", "text": text}
-            tail = guard.finish()
-            if tail:
-                yield {"type": "delta", "text": tail}
-            if guard.dropped:
-                metrics.incr("chat.guard.dropped_lines", len(guard.dropped))
-                logger.info("拿掉 %d 行提到資料以外避難所的回答：%s", len(guard.dropped), guard.dropped)
+            answer = self.model_answer(user_message, shelter_context, lang)
         except Exception:
-            # 斷線前已經生成、還卡在防護緩衝裡的那一行照樣檢查後送出，使用者才看得到斷在哪裡
-            tail = guard.finish()
-            if tail:
-                yield {"type": "delta", "text": tail}
-            # 已經吐出文字才斷掉是「中斷」，一個字都沒吐出來是「服務不可用」，兩者要分開看
-            outcome = "interrupted" if reply_chars else "unavailable"
-            metrics.incr("chat.generation." + outcome)
-            logger.exception("Ollama 串流生成失敗")
-            self._log_summary("generated", outcome, len(shelter_context), reply_chars, started)
-            yield {"type": "error", "text": tr(STREAM_INTERRUPTED if reply_chars else AI_UNAVAILABLE, lang)}
-            return
-        if not reply_chars:
-            # 連線沒問題但模型一個字都沒給：不要讓前端收到空白泡泡
-            metrics.incr("chat.generation.empty")
-            logger.warning("Ollama 串流沒有產生任何文字")
-            self._log_summary("generated", "empty", len(shelter_context), 0, started)
+            metrics.incr("chat.generation.unavailable")
+            logger.exception("Ollama 生成失敗")
+            self._log_summary("generated", "unavailable", len(shelter_context), 0, started)
             yield {"type": "error", "text": tr(AI_UNAVAILABLE, lang)}
             return
+        outcome = "fallback" if answer.fallback else "ok"
+        metrics.incr("chat.generation." + outcome)
+        if answer.fallback:
+            logger.info("模型沒有挑出避難所（%r），照檢索順序列出", (answer.raw.get("response") or "")[:200])
+        yield {"type": "delta", "text": answer.text}
         if cited:
             yield {"type": "delta", "text": "\n\n" + sources_text(cited, lang)}
-        metrics.incr("chat.generation.ok")
-        self._log_summary("generated", "ok", len(shelter_context), reply_chars, started)
-
-    def prompt_names(self, prompt: str) -> list[str]:
-        """prompt 裡出現的避難所名稱（顯示名稱或別名）：回答只能講這些"""
-        return supported_names(prompt, known_names_of(self._shelter_metadata() or []))
-
-    def guard_reply(self, reply: str, prompt: str) -> tuple[str, list[str]]:
-        """非串流版的回答防護（評測用），跟 chat_stream 的 LineGuard 是同一套判斷"""
-        return filter_lines(reply, self.prompt_names(prompt))
+        self._log_summary("generated", outcome, len(shelter_context), len(answer.text), started)
 
     @staticmethod
     def _log_summary(source: str, outcome: str, context_chars: int, reply_chars: int, started: float) -> None:
@@ -634,10 +623,6 @@ Instructions:
         """非串流版：把 chat_stream() 的片段接起來，給不吃 SSE 的呼叫端（腳本、測試）用"""
         return "".join(event["text"] for event in self.chat_stream(user_message, lang)).strip()
 
-    def generate(self, prompt: str, lang: str = "zh") -> dict:
-        """一次拿完整的生成結果（評測用），見 services/llm_client.generate"""
-        return llm_client.generate(prompt, lang)
-
-    def generate_stream(self, prompt: str, lang: str = "zh"):
-        """串流生成，見 services/llm_client.generate_stream"""
-        return llm_client.generate_stream(prompt, lang)
+    def choose(self, prompt: str, ids: list[str]) -> dict:
+        """打模型挑編號，見 services/chat/llm_client.choose（測試替換這一個）"""
+        return llm_client.choose(prompt, ids)

@@ -1,11 +1,16 @@
 """
-呼叫 Ollama 生成回答：系統提示、請求內容、一次拿完與串流兩種生成。
+呼叫 Ollama：模型只從送進去的避難所裡挑編號，回答由程式依編號寫出（見 ChatService.model_answer）。
+
+以前是讓模型寫整段回答、再由回答防護（answer_guard）刪掉可疑的行。生成評測裡剩下的錯
+全是名稱抄錯或抄短：光復自強外役監獄寫成光復自強外役監、國軍805醫院寫成805醫院，
+檢索明明找對了，答案卻對不上；沒有設施字尾的錯名連防護都認不出來。
+現在用 Ollama 的 format（JSON schema）把輸出限制成 {"shelter_ids": [...]}，編號只能從
+這次送進去的清單裡選（enum），模型連寫出錯名的機會都沒有。
 
 失敗一律拋例外，由 ChatService 轉成使用者看得懂的訊息
 """
 import json
 import logging
-import time
 
 import requests
 
@@ -13,41 +18,35 @@ import config
 
 logger = logging.getLogger(__name__)
 
-# 生成評測（evals/run_gen_eval.py）發現小模型最常見的錯誤是「資料就在眼前卻回沒有資料」，
-# 所以這裡把「資料是系統篩好的、直接用」講得很明確，拒答只留給資料區真的空白或問題與避難所無關的情況
-SYSTEM_PROMPT = """你是台灣東部（宜蘭、花蓮、台東）災害避難所管理系統的決策助手。
+# 問句可能是中文或英文，回答都由程式寫，所以只要一份提示。
+# 2026-12-13 用 llama3.2:3b 試：只說「挑出問題問的避難所」時它常把五間全選；
+# 講明「名稱或別名對不上的不要挑」之後，「外役監」只挑光復自強外役監獄
+SYSTEM_PROMPT = """你是台灣東部（宜蘭、花蓮、台東）災害避難所查詢系統的篩選器。
+【避難所資料】每一行開頭是編號。依【使用者問題】挑出問題問的避難所，只回它們的編號。
 規則：
-1. 只能使用繁體中文，不可以出現任何英文單字、簡體中文或 emoji，也不要用符號裝飾。
-2. 只能根據【避難所資料】回答，不可以推測或編造。資料裡的名稱與數字要原樣引用，不可改寫或自行計算。
-3. 【避難所資料】是系統依照問題篩選出來的相關資料。只要裡面列有避難所，就直接用它回答，不可以說沒有資料。
-4. 只有在【避難所資料】明確寫著沒有資料，或問題與避難所完全無關（例如天氣、補助申請）時，才回答「目前沒有相關資料」。
-5. 回答要簡潔務實，重點放在避難所名稱、地點、容量與剩餘空位。
-6. 不要自我介紹、不要寒暄、不要反問，直接回答。"""
-
-# 英文模式還會打模型的路徑（座標、模擬、純語意題）。資料仍是中文：避難所名稱與地址照抄中文，
-# 不可以自己翻或轉拼音（資料沒有英文名稱，翻出來的名字在現場對不上招牌，回答防護也認不得）
-SYSTEM_PROMPT_EN = """You are the decision assistant of a disaster shelter management system for eastern Taiwan (Yilan, Hualien, Taitung).
-Rules:
-1. Answer in English. Shelter names and addresses in the data are in Chinese:
-   copy them exactly as written, never translate or romanize them.
-2. Use only the data in 【避難所資料】. Do not guess or invent. Copy names and numbers exactly and do not recalculate them.
-3. The shelter data has already been filtered for this question. If it lists shelters, answer with them; never say there is no data.
-4. Only when the data says there is no data, or the question has nothing to do with shelters, answer "No relevant information."
-5. Be brief and practical: shelter name, location, capacity and free spaces.
-6. No introductions, no small talk, no follow-up questions."""
+1. 問題指的是某一間（簡稱、俗稱、名稱的一部分）時，只挑那一間；同樣符合的有好幾間就都挑。
+2. 名稱、別名或地點跟問題對不上的不要挑，不要為了湊數多挑。
+3. 資料裡沒有問題問的避難所時，回空的清單。
+4. 問題可能是中文或英文，資料是中文；依意思比對。"""
 
 
-class GenerationTimeout(RuntimeError):
-    """整段生成超過 OLLAMA_TIMEOUT，串流已中止"""
+def selection_schema(ids: list[str]) -> dict:
+    """輸出格式：編號只能是這次送進去的那幾個"""
+    return {
+        "type": "object",
+        "properties": {"shelter_ids": {"type": "array", "items": {"type": "string", "enum": ids}}},
+        "required": ["shelter_ids"],
+    }
 
 
-def payload(prompt: str, stream: bool, lang: str = "zh") -> dict:
-    """生成請求的內容。串流與非串流共用同一份，評測量到的才跟線上同一個模型設定"""
+def payload(prompt: str, ids: list[str]) -> dict:
+    """生成請求的內容。線上與評測共用同一份，評測量到的才跟線上同一個模型設定"""
     return {
         "model": config.OLLAMA_MODEL,
-        "system": SYSTEM_PROMPT_EN if lang == "en" else SYSTEM_PROMPT,
+        "system": SYSTEM_PROMPT,
         "prompt": prompt,
-        "stream": stream,
+        "stream": False,
+        "format": selection_schema(ids),
         "keep_alive": config.OLLAMA_KEEP_ALIVE,
         "options": {
             "temperature": config.OLLAMA_TEMPERATURE,
@@ -57,51 +56,36 @@ def payload(prompt: str, stream: bool, lang: str = "zh") -> dict:
     }
 
 
-def generate(prompt: str, lang: str = "zh") -> dict:
+def choose(prompt: str, ids: list[str]) -> dict:
     """
-    打 Ollama 生成，一次拿完整的 JSON（response、done_reason、eval_count …）。
-    生成端評測要靠它拿 token 數與截斷原因；失敗直接拋例外由呼叫端處理。
+    打 Ollama，一次拿完整的 JSON（response、done_reason、eval_count …）。
+    不串流：輸出只是幾個編號，整段拿完才解析得了。失敗直接拋例外由呼叫端處理
     """
     response = requests.post(
         f"{config.OLLAMA_HOST}/api/generate",
-        json=payload(prompt, False, lang),
+        json=payload(prompt, ids),
         timeout=config.OLLAMA_TIMEOUT,
     )
     response.raise_for_status()
-    return response.json()
+    data = response.json()
+    if data.get("error"):
+        raise RuntimeError(f"Ollama 回報錯誤：{data['error']}")
+    return data
 
 
-def generate_stream(prompt: str, lang: str = "zh"):
+def chosen_ids(response: str, ids: list[str]) -> list[str] | None:
     """
-    串流生成：逐段 yield 文字。Ollama 的 /api/generate 在 stream=True 下回 NDJSON，
-    一行一個片段，最後一行帶 done。
-
-    requests 的 timeout 在串流模式只管「單次讀取」要等多久，整段時間不受它約束，
-    所以另外用 deadline 擋：一次生成仍然最長 OLLAMA_TIMEOUT 秒，app.py 的併發名額才算得準。
-    超時與 Ollama 回報的錯誤都拋例外，由 chat_stream 轉成使用者訊息。
+    模型挑的編號，依清單順序、去掉重複。解析不了（被 num_predict 截斷、格式不對）回 None。
+    schema 已經限制只能是 ids 裡的值，這裡再檢查一次：舊版 Ollama 會忽略 format
     """
-    deadline = time.monotonic() + config.OLLAMA_TIMEOUT
-    with requests.post(
-        f"{config.OLLAMA_HOST}/api/generate",
-        json=payload(prompt, True, lang),
-        timeout=config.OLLAMA_TIMEOUT,
-        stream=True,
-    ) as response:
-        response.raise_for_status()
-        for line in response.iter_lines():
-            if not line:
-                continue
-            try:
-                data = json.loads(line)
-            except ValueError:
-                logger.warning("Ollama 串流有一行無法解析，已略過")
-                continue
-            if data.get("error"):
-                raise RuntimeError(f"Ollama 回報錯誤：{data['error']}")
-            chunk = data.get("response") or ""
-            if chunk:
-                yield chunk
-            if data.get("done"):
-                return
-            if time.monotonic() >= deadline:
-                raise GenerationTimeout(f"生成超過 {config.OLLAMA_TIMEOUT} 秒，已中止串流")
+    try:
+        data = json.loads(response)
+    except (TypeError, ValueError):
+        logger.warning("模型的選擇無法解析：%r", (response or "")[:200])
+        return None
+    picked = data.get("shelter_ids") if isinstance(data, dict) else None
+    if not isinstance(picked, list):
+        logger.warning("模型的選擇沒有 shelter_ids：%r", (response or "")[:200])
+        return None
+    allowed = set(picked) & set(ids)
+    return [i for i in ids if i in allowed]
