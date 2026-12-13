@@ -173,16 +173,16 @@ class ShelterTextStore:
         picked = self._pick(plan)
         shown = picked[:self.LIMIT]
         text = "\n".join(f"- {doc}" for doc, _ in shown)
-        if plan is None or not (plan.township or plan.region):
-            return SearchResult(text)
         hits = [Hit(name=meta["name"], document=doc, distance=0.0, metadata=meta) for doc, meta in shown]
+        if plan is None or not (plan.township or plan.region):
+            return SearchResult(text, hits=hits)
         return SearchResult(text, compose(plan, PlannedResult(hits, total=len(picked), filtered=True)))
 
 
-def _generate_with_retry(svc, prompt: str, attempts: int = 2) -> dict | None:
+def _answer_with_retry(svc, query: str, context, attempts: int = 2):
     for attempt in range(1, attempts + 1):
         try:
-            return svc.generate(prompt)
+            return svc.model_answer(query, context)
         except Exception as e:
             print(f"  生成失敗（第 {attempt} 次）：{type(e).__name__}", flush=True)
     return None
@@ -224,22 +224,19 @@ def run(cases: list[dict], svc, generate: bool = False) -> list[dict]:
             # 純知識題：回答就是程式給的原文，不打模型。分數照算，忠實度依構造是滿分，
             # 這一類真正要看的是上面的 top1 / precision（使用者看到的是不是對的那一段）
             row["reply"] = early
-            row["dropped_lines"] = []
             row["latency_s"] = 0.0
             row["scores"] = score_reply(early, early, case.get("facts") or [])
         elif generate and sent:
-            # 混合題：程式先送原文，模型只列避難所
-            prompt = svc.build_prompt(case["query"], context)
+            # 混合題：程式先送原文，模型只挑避難所，清單由程式寫
             t0 = time.perf_counter()
-            raw_reply = _generate_with_retry(svc, prompt)
-            if raw_reply is None:
+            answer = _answer_with_retry(svc, case["query"], context)
+            if answer is None:
                 # 一題逾時不該讓整輪中止（實測 Ollama 偶爾 120 秒沒有回應）；記下來，不算進分數
                 row["error"] = "generation failed twice"
             else:
-                generated, dropped = svc.guard_reply((raw_reply.get("response") or "").strip(), prompt)
-                reply = f"{knowledge_text(svc.knowledge_chunks(context))}\n\n{generated}"
+                reply = f"{knowledge_text(svc.knowledge_chunks(context))}\n\n{answer.text}"
                 row["reply"] = reply
-                row["dropped_lines"] = dropped
+                row["fallback"] = answer.fallback
                 row["latency_s"] = round(time.perf_counter() - t0, 1)
                 row["scores"] = score_reply(reply, context, case.get("facts") or [])
         print(f"[{i:2d}/{len(cases)}] {case['kind']:8s} {route or '-':16s} {','.join(sent) or '-':50s} {case['query']}", flush=True)
@@ -290,7 +287,7 @@ def summarize(rows: list[dict]) -> dict:
             "novel": _mean(r["scores"]["novel"] for r in answered),
             "latin_ok": _mean(float(r["scores"]["latin_ok"]) for r in answered),
             "abstained": _mean(float(r["scores"]["abstained"]) for r in answered),
-            "dropped_lines": sum(len(r["dropped_lines"]) for r in answered),
+            "fallback": sum(1 for r in answered if r.get("fallback")),
             "latency_p50": _mean([statistics.median(r["latency_s"] for r in answered)]),
             "errors": sum(1 for r in rows if "error" in r),
         }
@@ -317,7 +314,7 @@ def print_report(summary: dict, rows: list[dict]) -> None:
     gen = summary.get("generation")
     if gen:
         print(f"generation n={gen['n']}  facts={gen['facts']}  num_ok={gen['num_ok']}  novel={gen['novel']}  "
-              f"latin_ok={gen['latin_ok']}  abstained={gen['abstained']}  dropped_lines={gen['dropped_lines']}  "
+              f"latin_ok={gen['latin_ok']}  abstained={gen['abstained']}  fallback={gen['fallback']}  "
               f"p50={gen['latency_p50']}s  errors={gen['errors']}")
         if "negative_leaked" in gen:
             print(f"送進模型的負例 {gen['negative_leaked']} 題，模型自己拒答 {gen['negative_abstained']}")

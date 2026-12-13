@@ -25,13 +25,14 @@
 
 | 檔案 | 日期 | 資料 | 這次在測什麼 | 現在看 |
 |---|---|---|---|---|
-| `gen_llama3.2-3b_baseline.json` | 09-14 | 50 間 | 修改提示之前 | `gen_after_names.json` |
+| `gen_llama3.2-3b_baseline.json` | 09-14 | 50 間 | 修改提示之前 | `gen_choice.json` |
 | `gen_llama3.2-3b.json` | 09-14 | 50 間 | 修改提示之後 | 同上 |
 | `gen_qwen2.5-7b.json` | 09-14 | 50 間 | 同上，換成 qwen2.5:7b | 同上 |
 | `official_gen_llama3.2-3b.json` | 10-25 | 644 間 | 官方資料第一次 | 同上 |
 | `official_gen_llama3.2-3b_v2.json` | 10-25 | 644 間 | 指標修正 + 回答檢查 | 同上 |
 | `official_gen_llama3.2-3b_v3_direct.json` | 10-29 | 644 間 | 列表與點名改由程式回答 | 同上 |
 | `official_gen_after_hnsw_fix.json` | 11-11 | 644 間 | 近似搜尋修正後 | 同上 |
+| `gen_after_names.json` | 11-19 | 644 間 | 補回名稱缺字後，模型還自己寫回答 | 同上 |
 
 ## 其他
 

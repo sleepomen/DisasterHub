@@ -1,6 +1,11 @@
 """
 反事實上下文忠實度評測（改資料的部分與評分在 evals/lib/faithfulness.py）。
 
+已停用（2026-12-13）：這個評測量的是舊流程，模型自己寫整段回答時會不會照抄被改過的資料。
+現在模型只從清單挑編號，名稱與數字由程式從資料寫出（services/chat/llm_client.py），
+swap_number 依構造一定成立，prompt 也不再是這裡組的格式。結果保留在
+evals/results/faithfulness_qwen2.5-7b.json，對應 docs/evaluation.md 的說明；腳本不再跟著維護。
+
 題目取 rag_eval.jsonl 裡只有一個正確答案的正例（64 題），每題做兩種改動：
   swap_number  真實檢索結果裡，目標那一行的容量換成假值 → 模型該講假值
   drop_target  純語意檢索結果去掉目標那間 → 模型該說找不到，不能硬湊
@@ -153,7 +158,14 @@ def print_report(summary, rows, meta, limit):
             print(f"   reply: {snippet[:160]}{'…' if len(snippet) > 160 else ''}")
 
 
+RETIRED = (
+    "這個評測量的是舊的自由文字流程，模型已經改成只挑編號（2026-12-13），不能再跑。"
+    "舊結果在 evals/results/faithfulness_qwen2.5-7b.json。"
+)
+
+
 def main():
+    raise SystemExit(RETIRED)
     parser = argparse.ArgumentParser()
     parser.add_argument("--cases", default=DEFAULT_CASES)
     parser.add_argument("--embedder", default="ollama:bge-m3")

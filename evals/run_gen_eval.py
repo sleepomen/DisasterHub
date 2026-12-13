@@ -1,5 +1,5 @@
 """
-生成端評測：每一題真的走 ChatService（規則層 → 檢索 → 組 prompt → Ollama 生成），
+生成端評測：每一題真的走 ChatService（規則層 → 檢索 → 模型挑編號 → 程式寫回答），
 用 evals/lib/gen_metrics.py 的規則對最終回覆評分。
 
 跑完 130 題要半小時到一小時，中途斷電或被中止不該從頭再來，
@@ -98,13 +98,16 @@ def run(cases, store, shelters, progress_handle=None, done=None):
             # 所以這類回答的 num_ok／halluc 依構造成立，要看的是 ansR／ansP（列到的是不是對的那些）
             reply, generated, context = early, False, early
         else:
-            prompt = svc.build_prompt(c["query"], context)
-            raw = svc.generate(prompt)
-            # 跟線上一樣過回答防護：拿掉提到 prompt 以外避難所的行
-            reply, dropped = svc.guard_reply((raw.get("response") or "").strip(), prompt)
+            # 跟線上同一條路：模型挑編號，程式寫回答（挑不出來就照檢索順序列）
+            answer = svc.model_answer(c["query"], context)
+            raw = answer.raw
+            reply = answer.text
             generated = True
             meta = {
-                "dropped_lines": dropped,
+                "chosen": answer.chosen,
+                "offered": len(answer.ids),
+                "fallback": answer.fallback,
+                "model_output": raw.get("response"),
                 "done_reason": raw.get("done_reason"),
                 "prompt_tokens": raw.get("prompt_eval_count"),
                 "output_tokens": raw.get("eval_count"),
@@ -186,6 +189,8 @@ def summarize(rows):
     lat = [r["latency_ms"] for r in rows]
     summary["latency_ms"] = {"p50": round(percentile(lat, 0.5), 1), "p95": round(percentile(lat, 0.95), 1)}
     summary["generated"] = sum(1 for r in rows if r["generated"])
+    # 模型一間都沒挑（或回覆解析不了），改照檢索順序列出的題數
+    summary["fallback"] = sum(1 for r in rows if r.get("fallback"))
     return summary
 
 
@@ -201,7 +206,8 @@ COLUMNS = [
 
 def print_report(summary, meta):
     print(f"\n=== Generation eval: {meta['label']}  (model={meta['model']}, embedder={meta['embedder']}, "
-          f"num_predict={meta['num_predict']}, temp={meta['temperature']}, cases={meta['cases']}, generated={summary['generated']}) ===")
+          f"num_predict={meta['num_predict']}, temp={meta['temperature']}, cases={meta['cases']}, generated={summary['generated']}, "
+          f"fallback={summary.get('fallback', 0)}) ===")
     header = ["category", "n"] + [short for _, short in COLUMNS] + ["p50 s", "tokens"]
     print(" | ".join(f"{h:<12}" if i == 0 else f"{h:>6}" for i, h in enumerate(header)))
 
