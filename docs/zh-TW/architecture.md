@@ -82,14 +82,13 @@ DisasterHub/
 │
 ├── services/
 │   ├── chat/                   # 問答流程
-│   │   ├── service.py          # 聊天流程：選路由、組資料、串流回答、回答防護
+│   │   ├── service.py          # 聊天流程：選路由、組資料、請模型挑避難所、由程式寫回答
 │   │   ├── intent.py           # 問句走哪條路（最近、模擬、追問）、抓座標
 │   │   ├── replies.py          # 固定回覆與英文翻譯
-│   │   ├── llm_client.py       # 呼叫 Ollama：系統提示、請求內容、有時限的串流生成
+│   │   ├── llm_client.py       # 呼叫 Ollama：模型只回避難所編號（JSON schema）、解析
 │   │   ├── query_rules.py      # 查詢規則層：地區 / 鄉鎮 / 設施 / 容量 → metadata 篩選，範圍外拒答
 │   │   ├── direct_answer.py    # 避難所清單、容量排名、概況、點名由程式排版（不經過 LLM）
 │   │   ├── alert_answer.py     # 「現在有土石流警戒嗎」讀即時警戒回答
-│   │   ├── answer_guard.py     # 回覆中提到 prompt 資料裡沒有的場所，整行拿掉
 │   │   └── shelter_names.py    # 顯示名稱、別名、錯字說明、查無此間的回覆
 │   ├── retrieval/              # 檢索
 │   │   ├── vector_store.py     # ChromaDB 向量索引（支援局部更新）

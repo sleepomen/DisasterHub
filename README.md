@@ -72,11 +72,11 @@ flowchart LR
     R -- "coordinates · small place name" --> N[PostGIS + pgRouting<br/>nearest by road, formatted by code]
     R -- "simulation follow-up" --> S[Simulation snapshot<br/>answered by code]
     R -- "anything else" --> V[Semantic retrieval]
-    V --> L[llama3.2:3b]
-    L --> G[Answer guard<br/>drops invented shelters]
+    V --> L[llama3.2:3b<br/>picks shelter IDs]
+    L --> W[Reply written by code]
 ```
 
-Only the last path, plain semantic questions with no condition, still uses the language model. Everything else is answered by code from the data, which is why most answers take well under a second and cannot invent a shelter or a number.
+Only the last path, plain semantic questions with no condition, still uses the language model, and there it only picks shelters from the retrieved list. Every reply is written by code from the data, which is why most answers take well under a second and cannot invent a shelter or a number.
 
 ## Quick start
 
@@ -210,11 +210,11 @@ flowchart LR
     R -- "座標・小地名" --> N[PostGIS + pgRouting<br/>道路距離最近，程式排版]
     R -- "模擬追問" --> S[模擬快照<br/>程式回答]
     R -- "其他" --> V[語意檢索]
-    V --> L[llama3.2:3b]
-    L --> G[回答防護<br/>拿掉編造的避難所]
+    V --> L[llama3.2:3b<br/>挑避難所編號]
+    L --> W[程式寫回答]
 ```
 
-只有最後一條路（沒有任何條件的純語意題）還會用到語言模型，其餘都由程式依資料直接回答。所以大部分回答遠低於一秒，也不可能編出不存在的避難所或數字。
+只有最後一條路（沒有任何條件的純語意題）還會用到語言模型，而且模型只從檢索到的清單裡挑避難所。每一個回答都由程式依資料寫出。所以大部分回答遠低於一秒，也不可能編出不存在的避難所或數字。
 
 ## 快速開始
 

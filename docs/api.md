@@ -40,7 +40,7 @@ The endpoints live in `api/`, one file per area (`session.py`, `map_data.py`, `s
 
 ## Streaming the Chat Answer
 
-`/api/chat` replies with `text/event-stream` rather than one JSON body. A county-wide listing takes the model about a minute (`region` p50 is roughly 60 s on llama3.2:3b and 80 s on qwen2.5:7b), and a spinner that long is indistinguishable from a hang. Each event is one JSON object on a `data:` line:
+`/api/chat` replies with `text/event-stream` rather than one JSON body. This was added when the model wrote every answer and a county-wide listing took it about a minute. Since 2026-12-13 the model no longer writes text: on the few questions that still reach it, it only returns shelter IDs, and code writes the reply (see [Chat](chat.md#when-the-model-is-called)). Answers now arrive as one `delta`, or three for a mixed knowledge question (passage, shelters, sources). The event format is unchanged. Each event is one JSON object on a `data:` line:
 
 ```
 data: {"type": "delta", "text": "甲避難所：容量 100 人"}
@@ -49,10 +49,10 @@ data: {"type": "done"}
 ```
 
 - `delta` — a fragment of the answer; append it as it arrives. Replies the retrieval layer can produce on its own (out of scope, "please give me your coordinates", no relevant data) arrive as a single `delta` without the LLM being called at all.
-- `error` — a message meant for the user. If `delta` events were already sent, the stream was cut mid-answer: the text already on screen stays and the notice is appended. If it is the first event, generation never produced anything.
+- `error` — a message meant for the user, for example when Ollama is unreachable. A typo note or a knowledge passage sent before it stays on screen.
 - `done` — end of stream.
 
-A generation slot is held for the whole stream, including when the client closes the tab, so `CHAT_MAX_CONCURRENT` still bounds concurrent generations. One generation is still capped at `OLLAMA_TIMEOUT` seconds, now enforced by a deadline inside the stream loop — in streaming mode a read timeout only limits the gap between two chunks, not the total.
+A generation slot is held until the answer is sent, including when the client closes the tab, so `CHAT_MAX_CONCURRENT` still bounds concurrent generations. One model call is capped at `OLLAMA_TIMEOUT` seconds by the request timeout (the call is no longer streamed).
 
 ```bash
 curl -N -X POST http://localhost:8501/api/chat \
@@ -77,7 +77,7 @@ so it is not public; use `/health/ready` for external probes) returns:
   "counters": {
     "chat.route.rag": 1, "chat.route.out_of_scope": 1, "chat.route.needs_coords": 0,
     "chat.answer.early_reply": 1, "chat.answer.generated": 1,
-    "chat.generation.ok": 1, "chat.generation.interrupted": 0, "chat.generation.unavailable": 0,
+    "chat.generation.ok": 1, "chat.generation.fallback": 0, "chat.generation.unavailable": 0,
     "retrieval.named": 1, "retrieval.filtered": 0, "retrieval.fell_back": 0,
     "retrieval.no_match": 0, "retrieval.truncated": 0,
     "chat.rejected.rate_limit": 0, "chat.rejected.busy": 0
@@ -102,9 +102,10 @@ The ones worth watching:
   than exist. Zero at the current data size; it starts firing when a county passes 30 shelters.
 - **`chat.rejected.rate_limit` vs `chat.rejected.busy`** — someone hammering the endpoint versus not
   enough generation slots. Both return 429 and need completely different responses.
-- **`chat.generation.interrupted`** — answers cut off mid-stream (upstream died, or the `OLLAMA_TIMEOUT`
-  deadline fired). Failed generations are sampled into the latency percentiles too, so a timeout cannot
-  quietly improve p95.
+- **`chat.generation.fallback`** — the model picked no shelter, or its output could not be parsed, so
+  the reply lists the closest shelters in search order instead. A rising count means the model is not
+  recognising what people ask for. `chat.generation.unavailable` counts Ollama failures; failed calls are
+  sampled into the latency percentiles too, so a timeout cannot quietly improve p95.
 
 Everything is in memory and resets on restart; the percentiles cover the most recent 512 samples per
 path, not the whole uptime.

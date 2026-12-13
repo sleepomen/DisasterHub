@@ -82,14 +82,13 @@ DisasterHub/
 │
 ├── services/
 │   ├── chat/                   # Question answering
-│   │   ├── service.py          # Chat flow: picks the route, builds the context, streams the reply, guards it
+│   │   ├── service.py          # Chat flow: picks the route, builds the context, has the model pick shelters, writes the reply
 │   │   ├── intent.py           # Which route a question takes (nearest / simulation / follow-up), coordinate parsing
 │   │   ├── replies.py          # Fixed replies and their English versions
-│   │   ├── llm_client.py       # Ollama generation: system prompts, request, streaming with a deadline
+│   │   ├── llm_client.py       # Ollama call: the model returns shelter IDs only (JSON schema), parsing
 │   │   ├── query_rules.py      # Query rules layer: region / township / facility / capacity → metadata filters, out-of-scope rejection
 │   │   ├── direct_answer.py    # Shelter lists, rankings, overviews and named shelters formatted by code (no LLM)
 │   │   ├── alert_answer.py     # 「現在有土石流警戒嗎」 answered from the live alerts
-│   │   ├── answer_guard.py     # Drops reply lines naming a place that is not in the prompt's shelter data
 │   │   └── shelter_names.py    # Display names, aliases, typo notes, "no such shelter" replies
 │   ├── retrieval/              # Retrieval
 │   │   ├── vector_store.py     # ChromaDB vector index (supports partial updates)

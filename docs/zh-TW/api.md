@@ -40,7 +40,7 @@ curl -X POST http://localhost:8501/api/sync -H "X-API-Key: $SYNC_API_KEY"
 
 ## 聊天回答的串流
 
-`/api/chat` 回的是 `text/event-stream`，不是一包 JSON。列舉一個縣的避難所，模型要吐將近一分鐘（`region` 類別 p50 在 llama3.2:3b 約 60 秒、qwen2.5:7b 約 80 秒），讓使用者對著轉圈等這麼久跟當掉沒有區別。每個事件是一行 `data:` 加一個 JSON 物件：
+`/api/chat` 回的是 `text/event-stream`，不是一包 JSON。這是當初模型自己寫每一個回答時加的，那時列舉一個縣的避難所要將近一分鐘。2026-12-13 起模型不再寫文字：還會叫模型的少數題目，模型只回避難所編號，回答由程式寫（見[聊天](chat.md#什麼時候會叫模型)）。現在一個回答是一個 `delta`，知識混合題是三個（原文、避難所、出處），事件格式沒有變。每個事件是一行 `data:` 加一個 JSON 物件：
 
 ```
 data: {"type": "delta", "text": "甲避難所：容量 100 人"}
@@ -49,10 +49,10 @@ data: {"type": "done"}
 ```
 
 - `delta`：答案的片段，收到就往後接。檢索層自己就答得出來的情況（範圍外、請提供座標、沒有相關資料）會以單一個 `delta` 回來，完全不會呼叫 LLM。
-- `error`：給使用者看的訊息。前面已經送過 `delta` 代表串流中途斷了，畫面上的文字會留著並在後面補一句說明；如果它是第一個事件，表示生成從頭到尾沒有產出。
+- `error`：給使用者看的訊息，例如連不上 Ollama。在它之前送出的錯字說明或知識原文會留在畫面上。
 - `done`：串流結束。
 
-生成名額會撐到整段串流結束（包含使用者中途關掉頁面）才歸還，所以 `CHAT_MAX_CONCURRENT` 仍然管得住同時生成的數量；單次生成也仍然最長 `OLLAMA_TIMEOUT` 秒，改由串流迴圈裡的 deadline 執行——串流模式下 requests 的 timeout 只管兩個片段之間的間隔，管不到整段時間。
+生成名額會撐到回答送出（包含使用者中途關掉頁面）才歸還，所以 `CHAT_MAX_CONCURRENT` 仍然管得住同時生成的數量；一次呼叫模型最長 `OLLAMA_TIMEOUT` 秒，由請求的 timeout 擋住（呼叫不再串流）。
 
 ```bash
 curl -N -X POST http://localhost:8501/api/chat \
@@ -76,7 +76,7 @@ curl -N -X POST http://localhost:8501/api/chat \
   "counters": {
     "chat.route.rag": 1, "chat.route.out_of_scope": 1, "chat.route.needs_coords": 0,
     "chat.answer.early_reply": 1, "chat.answer.generated": 1,
-    "chat.generation.ok": 1, "chat.generation.interrupted": 0, "chat.generation.unavailable": 0,
+    "chat.generation.ok": 1, "chat.generation.fallback": 0, "chat.generation.unavailable": 0,
     "retrieval.named": 1, "retrieval.filtered": 0, "retrieval.fell_back": 0,
     "retrieval.no_match": 0, "retrieval.truncated": 0,
     "chat.rejected.rate_limit": 0, "chat.rejected.busy": 0
@@ -100,8 +100,9 @@ curl -N -X POST http://localhost:8501/api/chat \
   比實際存在的少。目前資料量下恆為 0，等單一縣超過 30 間才會開始跳。
 - **`chat.rejected.rate_limit` 對 `chat.rejected.busy`** — 有人在刷，還是生成名額不夠。
   兩者都回 429，但處理方式完全相反。
-- **`chat.generation.interrupted`** — 答案吐到一半斷掉（上游掛了，或 `OLLAMA_TIMEOUT` 的
-  deadline 觸發）。失敗的生成同樣會進延遲取樣，所以逾時不會悄悄把 p95 修漂亮。
+- **`chat.generation.fallback`** — 模型一間都沒挑、或輸出解析不了，改照檢索順序列出最接近的幾間。
+  數字變多代表模型認不出使用者在問什麼。`chat.generation.unavailable` 是 Ollama 失敗的次數；
+  失敗的呼叫同樣會進延遲取樣，所以逾時不會悄悄把 p95 修漂亮。
 
 全部只放記憶體、重啟歸零；百分位涵蓋的是每條路徑最近 512 筆樣本，不是開機以來全部。
 
