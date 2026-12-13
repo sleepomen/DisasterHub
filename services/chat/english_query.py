@@ -6,14 +6,30 @@
 後面整條路照舊：「shelters in Luodong with more than 500 people」→「避難所羅東鎮超過500人」。
 
 - 只改寫以英文為主的問句（拉丁字母比中文字多），中文問句原封不動，不會因為這層改變任何行為
-- 認得的片語換成中文；剩下的英文功能詞（the、is、where…）拿掉；其餘英文詞原樣保留，
-  例如不在任何清單裡的小地名（Zhiben），交給後面「找不到這個地方」那條路誠實回答
+- 認得的片語換成中文；剩下的英文功能詞（the、is、where…）拿掉；其餘英文詞原樣保留
+- 拼音寫的小地名與路名（Zhiben、Linsen Road、Cihui 3rd Street）查拼音對照表換回中文
+  （data_reference/english_place_names.json.gz，tools/data/build_english_names.py 產生，
+  漢語、通用、威妥瑪三套拼法）；表裡也沒有的，交給後面「找不到這個地方」那條路誠實回答
 - 送給模型的問題仍是使用者原本的英文，改寫結果只給規則與檢索用
 - 避難所名稱裡的英文（F Hotel）不改寫
 """
+import functools
+import gzip
+import json
+import logging
 import re
+from pathlib import Path
 
 from services.web.i18n import COUNTY_EN, OUT_OF_SCOPE_EN, REGION_EN, TOWNSHIP_EN
+
+logger = logging.getLogger(__name__)
+
+NAMES_FILE = Path(__file__).resolve().parents[2] / "data_reference" / "english_place_names.json.gz"
+# 英文路名的類型 → 資料裡的寫法。巷、弄不收：資料裡的巷弄名稱不會單獨拿來問
+ROAD_KINDS = {"road": "路", "rd": "路", "street": "街", "st": "街",
+              "avenue": "大道", "ave": "大道", "boulevard": "大道", "blvd": "大道"}
+ORDINAL_WORDS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5,
+                 "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10}
 
 _LATIN = re.compile(r"[A-Za-z]")
 _CJK = re.compile(r"[一-鿿]")
@@ -158,12 +174,53 @@ _TOKEN = re.compile(r"[A-Za-z][A-Za-z'&-]*")
 # 句首大寫的這些字不是路名的一部分：「Near Jieren Street」「Shelters on Linsen Road」
 _BEFORE_ROAD = {"near", "around", "on", "along", "by", "at", "in", "shelter", "shelters", "nearest", "closest"}
 _ROAD_EN = re.compile(
-    r"\b((?:[A-Z][a-z]+|\d+(?:st|nd|rd|th))(?:[ -](?:[A-Z][a-z]+|\d+(?:st|nd|rd|th)))*)\s+"
+    r"\b((?:[A-Z][a-z]+|\d+(?:st|nd|rd|th))(?:[ -](?:[A-Z][a-z]+|\d+(?:st|nd|rd|th)?))*)\s+"
     r"(Road|Rd|Street|St|Avenue|Ave|Boulevard|Blvd|Lane|Ln|Alley)\b\.?(?:,?\s*Sec(?:tion|\.)?\s*\d+)?"
 )
 _NEAR_BEFORE = re.compile(
     r"\b(?:near|around|close to|(?:nearest|closest)\s+(?:shelters?\s+)?(?:to|from))\s+([一-鿿]{2,12}|[A-Z][A-Za-z'-]{1,30})"
 )
+
+
+# 其他片語都換完以後還留著的大寫英文詞（「a shelter in Zhiben」的 Zhiben），最多連三個字
+_LEFTOVER_NAME = re.compile(r"\b[A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,2}\b")
+
+
+@functools.cache
+def _names() -> dict:
+    """拼音對照表：{"places": {拼法: 中文}, "roads": {"拼法|第幾|路": 中文路名}}；讀不到就當作空的"""
+    try:
+        with gzip.open(NAMES_FILE, "rt", encoding="utf-8") as f:
+            data = json.load(f)
+        return {"places": data["places"], "roads": data["roads"]}
+    except Exception:
+        logger.exception("讀不到拼音地名對照表，英文的小地名與路名只能回答找不到")
+        return {"places": {}, "roads": {}}
+
+
+def _key(latin: str) -> str:
+    """跟 tools/data/build_english_names.key 同一套：小寫、只留字母，ü/v 當成 u"""
+    return re.sub(r"[^a-z]", "", latin.lower().replace("ü", "u").replace("v", "u"))
+
+
+def chinese_place(latin: str) -> str | None:
+    """拼音寫的小地名 → 中文（Zhiben、Jhihben、Chihpen → 知本）"""
+    return _names()["places"].get(_key(latin)) if len(_key(latin)) >= 4 else None
+
+
+def chinese_road(name: str, kind: str) -> str | None:
+    """拼音寫的路名 → 中文（Linsen Road → 林森路、Cihui 3rd Street → 慈惠三街）"""
+    zh_kind = ROAD_KINDS.get(kind.lower().rstrip("."))
+    words = name.split()
+    if zh_kind is None or not words:
+        return None
+    number = ""
+    last = words[-1].lower()
+    m = re.fullmatch(r"(\d+)(?:st|nd|rd|th)?", last)
+    if len(words) > 1 and (m or last in ORDINAL_WORDS):
+        number = int(m.group(1)) if m else ORDINAL_WORDS[last]
+        words = words[:-1]
+    return _names()["roads"].get(f"{_key(' '.join(words))}|{number}|{zh_kind}")
 
 
 def _place_phrases() -> list[tuple[str, str]]:
@@ -224,7 +281,8 @@ def rewrite(message: str, protected: list[str] | None = None) -> str:
         place = m.group(1)
         for pattern, zh in _PLACES:
             place = pattern.sub(zh, place)
-        near.append(place + "附近")
+        zh = chinese_place(place) if _LATIN.search(place) else None
+        near.append((zh or place) + "附近")
         return " "
 
     def _take_road(m: re.Match) -> str:
@@ -237,10 +295,22 @@ def rewrite(message: str, protected: list[str] | None = None) -> str:
         # 路名本身是鄉鎮（Dawu Street）：交給鄉鎮篩選，至少找得到那個鄉鎮的避難所
         if name.lower() in _PLACE_WORDS:
             return m.group(0)
+        # 對照表裡有的換回中文路名，跟問「林森路的避難所」一樣交給檢索（地址裡有路名）
+        road = chinese_road(name, m.group(2))
+        if road is not None:
+            return f" {road} "
         near.append(f"{name} {m.group(2)}附近")
         return " "
 
-    # 英文路名（Linsen Road、Cihui 3rd Street）：資料裡的路名只有中文，改寫不了。
+    def _take_leftover(m: re.Match) -> str:
+        words = m.group(0).replace("-", " ").split()
+        place = chinese_place(" ".join(words))
+        if place is None:
+            return m.group(0)
+        near.append(place + "附近")
+        return " "
+
+    # 英文路名（Linsen Road、Cihui 3rd Street）：對照表裡有的換回中文。沒有的話，
     # 評測裡這類題目的向量距離（0.45～0.63）跟答對的題目混在一起，門檻擋不住，交給語意檢索
     # 只會拿別處的避難所來答，所以換成「X附近」，讓「找不到這個地方」那條路誠實回答
     text = _ROAD_EN.sub(_take_road, text)
@@ -252,6 +322,8 @@ def rewrite(message: str, protected: list[str] | None = None) -> str:
     for pattern, zh in _PLACES + _PHRASES:
         text = pattern.sub(lambda m, zh=zh: " " + m.expand(zh) + " ", text)
     text = _TOKEN.sub(lambda m: "" if m.group(0).lower().strip("'") in STOPWORDS else m.group(0), text)
+    # 「a shelter in Zhiben」：沒有 near 的小地名，片語都換完、功能詞拿掉之後還留著的才查
+    text = _LEFTOVER_NAME.sub(_take_leftover, text)
     text = " ".join(near + [text])
     # 改寫出來的中文彼此之間的空白拿掉，規則層才比得到「X附近」「超過500人」這種連在一起的寫法
     text = re.sub(r"\s+", " ", text).strip()
