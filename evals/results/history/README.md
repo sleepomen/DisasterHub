@@ -20,6 +20,7 @@
 | `retrieval_ci.json` | 10-12 | 50 間 | 規則層調整期間的重跑 | `rag_after_names.json` |
 | `retrieval_offtopic.json` | 10-15 | 50 間 | 同上 | 同上 |
 | `official_bge-m3_rules.json` | 10-25 | 644 間 | 官方資料第一次，近似搜尋修正前 | 同上 |
+| `rag_en.json` | 11-24 | 644 間 | 英文題庫，拼音地名對照表之前 | `rag_en_pinyin.json` |
 
 ## 生成（`run_gen_eval.py`）
 

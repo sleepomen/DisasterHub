@@ -1,7 +1,7 @@
 {
   "summary": {
-    "count": 108,
-    "correct": 108,
+    "count": 110,
+    "correct": 110,
     "accuracy": 1.0,
     "per_route": {
       "alerts": {
@@ -60,13 +60,13 @@
         "accuracy": 1.0
       },
       "place": {
-        "count": 3,
-        "correct": 3,
+        "count": 5,
+        "correct": 5,
         "accuracy": 1.0
       },
       "rag": {
-        "count": 20,
-        "correct": 20,
+        "count": 22,
+        "correct": 22,
         "accuracy": 1.0
       },
       "simulation": {
@@ -80,8 +80,8 @@
         "accuracy": 1.0
       },
       "unknown_place": {
-        "count": 8,
-        "correct": 8,
+        "count": 6,
+        "correct": 6,
         "accuracy": 1.0
       }
     },
@@ -120,10 +120,10 @@
         "out_of_scope": 6
       },
       "place": {
-        "place": 3
+        "place": 5
       },
       "rag": {
-        "rag": 20
+        "rag": 22
       },
       "simulation": {
         "simulation": 16
@@ -132,7 +132,7 @@
         "unknown_name": 3
       },
       "unknown_place": {
-        "unknown_place": 8
+        "unknown_place": 6
       }
     },
     "routes": [
@@ -822,18 +822,18 @@
     {
       "query": "Shelters near Zhiben",
       "simulation": false,
-      "expected": "unknown_place",
-      "actual": "unknown_place",
+      "expected": "place",
+      "actual": "place",
       "answered_without_llm": true,
-      "note": "英文小地名還認不得：誠實說找不到，不拿別處充數"
+      "note": "拼音小地名查對照表換回知本，跟「知本附近」一樣由程式依道路距離回答"
     },
     {
       "query": "Where's the closest shelter to Qixingtan?",
       "simulation": false,
-      "expected": "unknown_place",
-      "actual": "unknown_place",
+      "expected": "place",
+      "actual": "place",
       "answered_without_llm": true,
-      "note": "同上，closest ... to X 的寫法"
+      "note": "同上，closest ... to X 的寫法，Qixingtan → 七星潭"
     },
     {
       "query": "Shelters in Taipei",
@@ -1006,18 +1006,34 @@
     {
       "query": "Shelters on Linsen Road",
       "simulation": false,
-      "expected": "unknown_place",
-      "actual": "unknown_place",
-      "answered_without_llm": true,
-      "note": "英文路名資料裡沒有：誠實說找不到，不拿別處充數"
+      "expected": "rag",
+      "actual": "rag",
+      "answered_without_llm": false,
+      "note": "拼音路名查對照表換回林森路，跟「林森路的避難所」一樣交給檢索"
     },
     {
       "query": "Near Jieren Street",
       "simulation": false,
+      "expected": "rag",
+      "actual": "rag",
+      "answered_without_llm": false,
+      "note": "同上，路名前有 near，Jieren Street → 介仁街"
+    },
+    {
+      "query": "Shelters near Gotham",
+      "simulation": false,
       "expected": "unknown_place",
       "actual": "unknown_place",
       "answered_without_llm": true,
-      "note": "同上，路名前有 near"
+      "note": "拼音對照表也沒有的英文地名：誠實說找不到，不拿別處充數"
+    },
+    {
+      "query": "Shelters on Main Street",
+      "simulation": false,
+      "expected": "unknown_place",
+      "actual": "unknown_place",
+      "answered_without_llm": true,
+      "note": "同上，對照表沒有的英文路名"
     }
   ]
 }

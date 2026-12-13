@@ -81,8 +81,8 @@
 {"query": "Nearest shelter to 24.68, 121.77", "expected_route": "nearest", "simulation": false, "note": "英文：給座標"}
 {"query": "Shelters near latitude 23.98 longitude 121.60", "expected_route": "nearest", "simulation": false, "note": "英文：緯度經度寫法"}
 {"query": "Shelters near 知本", "expected_route": "place", "simulation": false, "note": "英文問句帶中文小地名"}
-{"query": "Shelters near Zhiben", "expected_route": "unknown_place", "simulation": false, "note": "英文小地名還認不得：誠實說找不到，不拿別處充數"}
-{"query": "Where's the closest shelter to Qixingtan?", "expected_route": "unknown_place", "simulation": false, "note": "同上，closest ... to X 的寫法"}
+{"query": "Shelters near Zhiben", "expected_route": "place", "simulation": false, "note": "拼音小地名查對照表換回知本，跟「知本附近」一樣由程式依道路距離回答"}
+{"query": "Where's the closest shelter to Qixingtan?", "expected_route": "place", "simulation": false, "note": "同上，closest ... to X 的寫法，Qixingtan → 七星潭"}
 {"query": "Shelters in Taipei", "expected_route": "out_of_scope", "simulation": false, "note": "英文：範圍外縣市"}
 {"query": "Are there shelters in Kaohsiung?", "expected_route": "out_of_scope", "simulation": false, "note": "英文：範圍外縣市"}
 {"query": "What's the weather in Hualien tomorrow?", "expected_route": "off_topic", "simulation": false, "note": "英文：天氣"}
@@ -104,5 +104,7 @@
 {"query": "Which roads will be congested?", "expected_route": "simulation", "simulation": true, "note": "英文：模擬追問，瓶頸"}
 {"query": "How was everyone allocated?", "expected_route": "simulation", "simulation": true, "note": "英文：模擬追問，分配"}
 {"query": "Where is F Hotel?", "expected_route": "rag", "simulation": false, "note": "名稱裡的英文不改寫"}
-{"query": "Shelters on Linsen Road", "expected_route": "unknown_place", "simulation": false, "note": "英文路名資料裡沒有：誠實說找不到，不拿別處充數"}
-{"query": "Near Jieren Street", "expected_route": "unknown_place", "simulation": false, "note": "同上，路名前有 near"}
+{"query": "Shelters on Linsen Road", "expected_route": "rag", "simulation": false, "note": "拼音路名查對照表換回林森路，跟「林森路的避難所」一樣交給檢索"}
+{"query": "Near Jieren Street", "expected_route": "rag", "simulation": false, "note": "同上，路名前有 near，Jieren Street → 介仁街"}
+{"query": "Shelters near Gotham", "expected_route": "unknown_place", "simulation": false, "note": "拼音對照表也沒有的英文地名：誠實說找不到，不拿別處充數"}
+{"query": "Shelters on Main Street", "expected_route": "unknown_place", "simulation": false, "note": "同上，對照表沒有的英文路名"}
