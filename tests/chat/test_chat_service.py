@@ -6,43 +6,43 @@ import pytest
 from models.shelter import NearbyShelter, Shelter
 from repositories.roads import RoadPath
 from services.chat import intent, llm_client
-from services.chat.llm_client import GenerationTimeout
-from services.chat.replies import AI_UNAVAILABLE, GENERIC_ERROR, STREAM_INTERRUPTED
-from services.chat.service import ChatService
+from services.chat.direct_answer import shelter_detail
+from services.chat.replies import AI_UNAVAILABLE, GENERIC_ERROR
+from services.chat.service import ChatService, ShelterContext
 from services.chat.shelter_names import display_name
+from services.retrieval.vector_store import Hit
 
 
-class FakeStream:
-    """模擬 requests 的串流回應：可以當 context manager，iter_lines() 吐 NDJSON 位元組"""
+class FakeChoice:
+    """模擬 Ollama /api/generate（stream=False）的回應：response 是模型輸出的那段文字"""
 
-    def __init__(self, lines, error=None):
-        self.lines = lines
+    def __init__(self, response: str, error: str | None = None):
+        self.response = response
         self.error = error
-        self.closed = False
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        self.closed = True
-        return False
 
     def raise_for_status(self):
         pass
 
-    def iter_lines(self):
-        for line in self.lines:
-            yield line.encode("utf-8") if isinstance(line, str) else line
+    def json(self):
+        data = {"response": self.response, "done": True, "done_reason": "stop", "eval_count": 9}
         if self.error:
-            raise self.error
+            data["error"] = self.error
+        return data
 
 
-def ndjson(*chunks, done=True):
-    """Ollama 串流的樣子：一行一個片段，最後一行帶 done"""
-    lines = [json.dumps({"response": c, "done": False}, ensure_ascii=False) for c in chunks]
-    if done:
-        lines.append(json.dumps({"response": "", "done": True}))
-    return lines
+def picks(*ids):
+    """模型挑了這幾個編號"""
+    return FakeChoice(json.dumps({"shelter_ids": list(ids)}))
+
+
+def hit(name: str, capacity: int = 300, township: str = "宜蘭市", document: str | None = None) -> Hit:
+    meta = {"name": name, "township": township, "capacity": capacity, "remaining": capacity}
+    return Hit(name, document or f"{display_name(name)}是避難收容場所，容量 {capacity} 人。", 0.2, meta)
+
+
+DEFAULT_HIT = hit("[YILAN] 乙")
+# 模型挑了 DEFAULT_HIT 時使用者看到的回答
+DEFAULT_ANSWER = shelter_detail(DEFAULT_HIT.metadata)
 
 
 class FakeRepo:
@@ -68,13 +68,14 @@ class BrokenRepo:
         raise RuntimeError("password=secret host=disaster_db")
 
 
-def text_only(vs):
+def text_only(vs, hits: list | None = None):
     """
-    假的向量庫：search_result() 轉給 search()，只回給模型的文字、沒有程式排好的回答，
-    原本針對 search 的設定與斷言都照樣成立（程式排好的回答另外在 test_direct_answer.py 測）
+    假的向量庫：search_result() 轉給 search()，只回給模型的文字與讓模型挑的那幾筆（預設 DEFAULT_HIT），
+    沒有程式排好的回答；原本針對 search 的設定與斷言都照樣成立（程式排好的回答另外在 test_direct_answer.py 測）
     """
     from services.retrieval.vector_store import SearchResult
-    vs.search_result.side_effect = lambda *args, **kwargs: SearchResult(vs.search(*args, **kwargs))
+    hits = hits or [DEFAULT_HIT]
+    vs.search_result.side_effect = lambda *args, **kwargs: SearchResult(vs.search(*args, **kwargs), hits=hits)
     return vs
 
 
@@ -146,12 +147,29 @@ def test_geo_query_without_any_place_still_asks_for_coords(svc, msg):
     assert context is None and "座標" in early
 
 
-def test_prompt_tells_model_data_is_prefiltered(svc):
-    from services.chat.llm_client import SYSTEM_PROMPT
-    assert "不可以說沒有資料" in SYSTEM_PROMPT
-    prompt = svc.build_prompt("宜蘭有哪些避難所", "資料")
-    assert "每間一行" in prompt
-    assert "原樣引用" in prompt
+def test_prompt_numbers_each_hit_and_the_model_may_only_answer_those_numbers(svc):
+    hits = [hit("[YILAN] 乙"), hit("[HUALIEN] 光復自強外役監獄（別名：外役監）")]
+    prompt, ids = svc.build_prompt("外役監", ShelterContext("資料", hits))
+    assert ids == ["S1", "S2"]
+    assert "S1：乙是避難收容場所" in prompt
+    # 別名留著：名稱由程式寫，別名只會幫模型認出簡稱指的是哪一間
+    assert "S2：光復自強外役監獄（別名：外役監）" in prompt
+    assert prompt.endswith("【使用者問題】\n外役監")
+    body = llm_client.payload(prompt, ids)
+    assert body["format"]["properties"]["shelter_ids"]["items"]["enum"] == ["S1", "S2"]
+    assert body["stream"] is False
+
+
+@pytest.mark.parametrize("response,expected", [
+    ('{"shelter_ids": ["S2", "S1", "S2"]}', ["S1", "S2"]),
+    ('{"shelter_ids": ["S9"]}', []),
+    ('{"shelter_ids": []}', []),
+    ('{"shelter_ids": ["S1"', None),
+    ('{"ids": ["S1"]}', None),
+    ("", None),
+])
+def test_chosen_ids_keeps_list_order_and_rejects_what_was_not_offered(response, expected):
+    assert llm_client.chosen_ids(response, ["S1", "S2"]) == expected
 
 
 def test_nearest_answer_has_no_region_tag(svc):
@@ -205,7 +223,7 @@ def test_prompt_never_includes_the_simulation(svc):
     """模擬追問由程式回答，交給模型的只剩一般檢索：附上模擬摘要只會讓小模型把兩份資料混在一起"""
     svc.set_simulation({"type": "earthquake", "lat": 23.9, "lon": 121.6, "radius_km": 5, "impacted_count": 3,
                         "impacted_shelters": []})
-    prompt = svc.build_prompt("有什麼建議", "資料")
+    prompt, _ = svc.build_prompt("有什麼建議", ShelterContext("資料", [DEFAULT_HIT]))
     assert "模擬" not in prompt and "強震" not in prompt
 
 
@@ -217,7 +235,7 @@ def test_simulation_followups_are_answered_without_the_model(svc):
 
     def fake_post(url, json=None, **kwargs):
         prompts.append(json["prompt"])
-        return FakeStream(ndjson("好"))
+        return picks("S1")
 
     svc.vector_store.search.return_value = "- 二城國小是宜蘭地區的避難收容場所"
     with (
@@ -237,31 +255,51 @@ def test_errors_do_not_leak_details():
     assert svc._get_nearest_context(23.9, 121.6) == (None, GENERIC_ERROR)
 
 
-def test_chat_stream_yields_ollama_chunks(svc):
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson("建議前往", "乙避難所"))) as post:
+def test_chat_writes_the_chosen_shelter_from_the_data(svc):
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S1")) as post:
         events = list(svc.chat_stream("避難所有提供飲水嗎"))
-    # 回答防護逐行判斷：同一行的片段累積到換行（或結束）才一起送出
-    assert events == [{"type": "delta", "text": "建議前往乙避難所"}]
+    # 模型只回編號，名稱與數字由程式依那一筆的 metadata 寫
+    assert events == [{"type": "delta", "text": DEFAULT_ANSWER}]
     body = post.call_args.kwargs["json"]
-    assert "RAG 結果" in body["prompt"]
-    # 串流要同時開在請求參數與 payload 上，少一邊 Ollama 就會整段等生成完才回
-    assert body["stream"] is True
-    assert post.call_args.kwargs["stream"] is True
+    assert DEFAULT_HIT.document in body["prompt"]
     # 列舉題一次會塞 20 至 30 筆文件，沒設 num_ctx 會被 Ollama 預設值靜默截斷
     import config
     assert body["options"]["num_ctx"] == config.OLLAMA_NUM_CTX
     assert body["options"]["num_predict"] == config.OLLAMA_NUM_PREDICT
 
 
-def test_chat_joins_stream_for_non_streaming_callers(svc):
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson(" 建議前往", "乙 "))):
-        assert svc.chat("避難所有提供飲水嗎") == "建議前往乙"
+def test_abbreviated_name_is_answered_with_the_full_name():
+    """2026-11 生成評測：檢索找對了，llama3.2:3b 卻把「光復自強外役監獄」寫成「光復自強外役監」，recall 0"""
+    vs = text_only(MagicMock(), [hit("[YILAN] 五結鄉公所"), hit("[HUALIEN] 光復自強外役監獄", township="光復鄉")])
+    vs.search.return_value = "資料"
+    svc = ChatService(vs, FakeRepo())
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S2")):
+        reply = svc.chat("外役監")
+    assert reply.startswith("光復自強外役監獄\n")
+    assert "五結鄉公所" not in reply
 
 
-def test_stream_and_non_stream_send_the_same_options(svc):
-    # 評測走 generate()、線上走 generate_stream()，模型設定一旦漂掉評測數字就不代表線上
-    stream_payload = llm_client.payload("p", True)
-    assert llm_client.payload("p", False) == {**stream_payload, "stream": False}
+def test_several_chosen_shelters_are_listed_one_per_line():
+    vs = text_only(MagicMock(), [hit("[HUALIEN] 聖地慈惠堂", 700, "吉安鄉"), hit("[YILAN] 乙"), hit("[HUALIEN] 玉里慈惠堂", 40, "玉里鎮")])
+    vs.search.return_value = "資料"
+    svc = ChatService(vs, FakeRepo())
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S3", "S1")):
+        reply = svc.chat("慈惠堂")
+    assert reply == (
+        "跟問題相符的避難所：\n"
+        "- 聖地慈惠堂：吉安鄉，容量 700 人，剩餘空位 700 人\n"
+        "- 玉里慈惠堂：玉里鎮，容量 40 人，剩餘空位 40 人"
+    )
+
+
+@pytest.mark.parametrize("response", ['{"shelter_ids": []}', '{"shelter_ids": ["S1"', "不是 JSON"])
+def test_no_choice_falls_back_to_search_order(svc, response):
+    """模型一間都沒挑、或回覆被截斷解析不了：照檢索順序列出，跟輕量模式一樣，不是錯誤訊息"""
+    reset_metrics()
+    with patch("services.chat.llm_client.requests.post", return_value=FakeChoice(response)):
+        reply = svc.chat("避難所有提供飲水嗎")
+    assert reply.startswith("跟問題最接近的 1 間避難所（依檢索順序列出，語言模型判斷不出問的是哪一間）：\n- 乙：宜蘭市")
+    assert counters()["chat.generation.fallback"] == 1
 
 
 def test_early_reply_does_not_call_ollama(svc):
@@ -280,43 +318,17 @@ def test_chat_handles_ollama_failure(svc):
         assert svc.chat("避難所有提供飲水嗎") == AI_UNAVAILABLE
 
 
-def test_stream_broken_midway_keeps_text_and_adds_notice(svc):
-    # 已經吐出去的字收不回來，所以保留並在後面補一句，而不是整段換成錯誤訊息
-    stream = FakeStream(ndjson("甲避難所：剩餘 90 人", done=False), error=ConnectionError("斷線"))
-    with patch("services.chat.llm_client.requests.post", return_value=stream):
-        events = list(svc.chat_stream("避難所有提供飲水嗎"))
-    assert events[0] == {"type": "delta", "text": "甲避難所：剩餘 90 人"}
-    assert events[-1] == {"type": "error", "text": STREAM_INTERRUPTED}
-
-
-def test_stream_skips_unparsable_lines_and_surfaces_ollama_error(svc):
-    stream = FakeStream([
-        "這一行不是 JSON",
-        json.dumps({"response": "甲", "done": False}),
-        json.dumps({"error": "model not found"}),
-    ])
-    with patch("services.chat.llm_client.requests.post", return_value=stream):
-        events = list(svc.chat_stream("避難所有提供飲水嗎"))
-    assert events[0] == {"type": "delta", "text": "甲"}
-    assert events[-1] == {"type": "error", "text": STREAM_INTERRUPTED}
-
-
-def test_stream_without_any_text_reports_unavailable(svc):
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson())):
+def test_ollama_error_reports_unavailable(svc):
+    with patch("services.chat.llm_client.requests.post", return_value=FakeChoice("", error="model not found")):
         assert list(svc.chat_stream("避難所有提供飲水嗎")) == [{"type": "error", "text": AI_UNAVAILABLE}]
 
 
-def test_stream_stops_at_deadline(svc):
-    # done 永遠不來時整段時間要被 OLLAMA_TIMEOUT 擋住，生成名額才不會被永久佔住
-    endless = [json.dumps({"response": "字", "done": False}) for _ in range(5)]
-    stream = FakeStream(endless)
-    with patch("config.OLLAMA_TIMEOUT", 0),          patch("services.chat.llm_client.requests.post", return_value=stream):
-        with pytest.raises(GenerationTimeout):
-            list(svc.generate_stream("prompt"))
-        events = list(svc.chat_stream("避難所有提供飲水嗎"))
-    assert events == [{"type": "delta", "text": "字"}, {"type": "error", "text": STREAM_INTERRUPTED}]
-    # 連線要關掉，不能把 socket 留給下一次生成
-    assert stream.closed
+def test_generation_is_bounded_by_the_ollama_timeout(svc):
+    # 不串流：整段生成由 requests 的 timeout 擋住，生成名額才不會被永久佔住
+    import config
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S1")) as post:
+        svc.chat("避難所有提供飲水嗎")
+    assert post.call_args.kwargs["timeout"] == config.OLLAMA_TIMEOUT
 
 
 def test_refresh_occupancy_updates_simulation_snapshot(svc):
@@ -623,22 +635,22 @@ def test_early_reply_and_generated_counted_separately(svc):
     assert (c["chat.answer.early_reply"], c["chat.answer.generated"]) == (1, 0)
 
     reset_metrics()
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson("甲"))):
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S1")):
         list(svc.chat_stream("宜蘭有哪些避難所"))
     c = counters()
     assert (c["chat.answer.early_reply"], c["chat.answer.generated"]) == (0, 1)
     assert c["chat.generation.ok"] == 1
 
 
-@pytest.mark.parametrize("stream,outcome", [
-    (lambda: FakeStream(ndjson("甲", done=False), error=ConnectionError("斷")), "interrupted"),
-    (lambda: FakeStream([], error=ConnectionError("斷")), "unavailable"),
-    (lambda: FakeStream(ndjson()), "empty"),
+@pytest.mark.parametrize("post,outcome", [
+    ({"return_value": picks("S1")}, "ok"),
+    ({"return_value": picks()}, "fallback"),
+    ({"side_effect": ConnectionError("斷")}, "unavailable"),
 ])
-def test_generation_failure_modes_counted_separately(svc, stream, outcome):
-    # 吐了一半才斷、一個字都沒吐、連線正常但模型沒給字，處理方式不同，不能混成一個數字
+def test_generation_outcomes_counted_separately(svc, post, outcome):
+    # 模型挑到了、一間都沒挑（照檢索順序列）、連不上，處理方式不同，不能混成一個數字
     reset_metrics()
-    with patch("services.chat.llm_client.requests.post", return_value=stream()):
+    with patch("services.chat.llm_client.requests.post", **post):
         list(svc.chat_stream("宜蘭有哪些避難所"))
     assert counters()[f"chat.generation.{outcome}"] == 1
 
@@ -647,10 +659,10 @@ def test_each_answer_logs_one_parsable_summary(svc, caplog):
     import logging
     reset_metrics()
     with caplog.at_level(logging.INFO, logger="services.chat.service"):
-        with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson("甲避難所"))):
+        with patch("services.chat.llm_client.requests.post", return_value=picks("S1")):
             list(svc.chat_stream("宜蘭有哪些避難所"))
     line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("chat "))
-    for field in ("route=rag", "source=generated", "outcome=ok", "reply_chars=4"):
+    for field in ("route=rag", "source=generated", "outcome=ok", f"reply_chars={len(DEFAULT_ANSWER)}"):
         assert field in line
     assert "ms=" in line
 
@@ -826,10 +838,10 @@ def test_typo_note_comes_first_and_prompt_uses_the_real_name(svc):
     from evals.lib.gen_metrics import is_abstention
 
     svc.vector_store.shelter_metadata.return_value = TYPO_META
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson("濤強國小：容量 300 人"))) as post:
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S1")) as post:
         reply = svc.chat("涙強國小還有空位嗎")
     assert reply.startswith("（找不到「涙強國小」，以下是名稱最接近的「濤強國小」的資料）\n")
-    assert reply.endswith("濤強國小：容量 300 人")
+    assert reply.endswith(DEFAULT_ANSWER)
     prompt = post.call_args.kwargs["json"]["prompt"]
     assert "濤強國小還有空位嗎" in prompt and "涙強" not in prompt
     # 這是有答案的回覆，評測不能把開頭那句說明算成拒答
@@ -938,7 +950,7 @@ def test_nearest_answer_is_written_by_code_not_the_model(svc):
     svc.repo.road_paths.return_value = {
         (0, 0): RoadPath(560.0, 0.0, "a", 180.0), (0, 1): RoadPath(910.0, 0.0, "b", 300.0),
     }
-    with patch.object(svc, "generate_stream", side_effect=AssertionError("不該打模型")):
+    with patch.object(svc, "choose", side_effect=AssertionError("不該打模型")):
         reply = svc.chat("緯度 23.99 經度 121.60 最近的避難所")
     lines = reply.splitlines()
     assert lines[2] == "1. 花蓮高商：道路距離 0.56 公里（直線 0.46 公里），步行約 9 分鐘、開車約 3 分鐘，容量 266 人，剩餘空位 266 人"
@@ -1003,13 +1015,14 @@ def test_excluded_shelters_are_appended_by_code_on_simulation_answers(svc):
         "evacuation": {"assigned": {}, "placed": 0, "unplaced": 0,
                        "excluded": {"[YILAN] 澳花國小": ["宜縣DF139"]}, "hazard": "debris_flow"},
     })
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson("澳花國小：剩餘空間 150 人"))):
+    with patch("services.chat.llm_client.requests.post") as post:
         reply = svc.chat("這次模擬有沒有避難所被排除？")
+    post.assert_not_called()
     assert reply.endswith("本次未列為疏散目的地：澳花國小（宜縣DF139）。")
 
     # 一般檢索的回答不附加
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(ndjson("中正國小"))):
-        assert svc.chat("避難所有提供飲水嗎") == "中正國小"
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S1")):
+        assert svc.chat("避難所有提供飲水嗎") == DEFAULT_ANSWER
 
 
 
@@ -1036,33 +1049,6 @@ def test_shelter_name_containing_an_off_topic_word_is_answered(svc):
     assert early is None or "本系統只涵蓋" not in early
 
 
-def test_stream_drops_lines_naming_shelters_outside_the_context(svc):
-    """點名題實測：答完那一間又自己湊出「花蓮社區活動中心 50 人」這種不存在的避難所"""
-    svc.vector_store.shelter_metadata.return_value = [{"name": "[HUALIEN] 新城社區活動中心"}]
-    svc.vector_store.search.return_value = "- 新城社區活動中心是花蓮地區的避難收容場所，容量 23 人。"
-    reply = ndjson("新城社區活動中心：容量 23 人。\n", "花蓮社區活動中心：容量 50 人。\n", "宜蘭社區活動中心", "：容量 30 人。")
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(reply)):
-        text = svc.chat("新城社區活動中心")
-    assert text == "新城社區活動中心：容量 23 人。"
-
-
-def test_filter_lines_keeps_prefixes_of_real_names_and_never_returns_empty():
-    from services.chat.answer_guard import filter_lines
-    names = ["礁溪鄉公所二樓", "和平社區活動中心"]
-    kept, dropped = filter_lines("1. 礁溪鄉公所：容量 38 人\n2. 和平社區活動中心：40 人\n3. 宜蘭社區活動中心：30 人", names)
-    assert dropped == ["3. 宜蘭社區活動中心：30 人"] and "礁溪鄉公所" in kept
-    # 全部都會被拿掉時原樣保留，不給空白回答
-    assert filter_lines("花蓮社區活動中心：50 人", names) == ("花蓮社區活動中心：50 人", [])
-
-
-def test_guard_ignores_road_names_and_tai_variants():
-    """生成評測實測的誤擋：地址裡的「女中路」被當成場所名稱、「台東大學」對不上「國立臺東大學」"""
-    from services.chat.answer_guard import filter_lines
-    names = ["三聖宮", "國立臺東大學"]
-    text = "三聖宮：宜蘭市女中路一段148號，容量85人。\n台東大學：卑南鄉，容量 50 人。\n宜蘭社區活動中心：30 人"
-    kept, dropped = filter_lines(text, names)
-    assert dropped == ["宜蘭社區活動中心：30 人"]
-    assert "三聖宮" in kept and "台東大學" in kept
 
 
 @pytest.mark.parametrize("msg", ["最近有沒有新增避難所", "避難所資料多久更新一次", "花蓮有新增的收容所嗎"])

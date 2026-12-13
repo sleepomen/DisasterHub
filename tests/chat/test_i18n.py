@@ -3,9 +3,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from services.chat import llm_client, query_rules
+from services.chat import query_rules
 from services.chat.direct_answer import compose, shelter_detail, shelter_line
-from services.chat.llm_client import SYSTEM_PROMPT_EN
 from services.chat.replies import NO_RELEVANT_REPLY, tr
 from services.chat.service import ChatService
 from services.chat.shelter_names import unknown_shelter_reply
@@ -147,12 +146,19 @@ def test_translation_for_an_unknown_passage_is_rejected(tmp_path):
         load_chunks(tmp_path)
 
 
-def test_model_paths_use_the_english_prompt():
-    svc = ChatService(MagicMock(), None)
-    prompt = svc.build_prompt("知本附近有避難所嗎", "- 知本國小", lang="en")
-    assert "Write the answer in English, but keep every shelter name and address in Chinese." in prompt
-    assert llm_client.payload(prompt, False, "en")["system"] == SYSTEM_PROMPT_EN
-    assert llm_client.payload(prompt, False)["system"] != SYSTEM_PROMPT_EN
+def test_model_choice_is_written_in_the_answer_language():
+    """模型只挑編號，語言只影響程式寫的回答：英文問句的 prompt 跟中文一樣，回答是英文"""
+    vs = MagicMock()
+    vs.shelter_metadata.return_value = []
+    meta = {"name": "[TAITUNG] 知本國小", "township": "卑南鄉", "capacity": 200, "remaining": 150}
+    vs.search_result.return_value = SearchResult("- 知本國小", hits=[Hit(meta["name"], "知本國小是避難所", 0.2, meta)])
+    svc = ChatService(vs, None)
+    with patch.object(svc, "choose", return_value={"response": '{"shelter_ids": ["S1", "S1"]}'}) as choose:
+        text = svc.chat("哪裡可以帶寵物避難", "en")
+    assert choose.call_args.args[1] == ["S1"]
+    assert choose.call_args.args[0].endswith("【使用者問題】\n哪裡可以帶寵物避難")
+    assert text == shelter_detail(meta, "en")
+    assert text.startswith("知本國小\n- Capacity 200, currently sheltering 0, 150 spaces left")
 
 
 def test_simulation_notes_in_english():
@@ -165,18 +171,6 @@ def test_simulation_notes_in_english():
         "These shelters are inside a debris-flow impact zone and were not used as evacuation destinations: 澳花國小 (宜縣DF139)."
     )
     assert lines[1] == "This shelter is not designated for floods and was not used as an evacuation destination: 甲."
-
-
-def test_chat_stream_passes_the_language_to_the_model():
-    vs = MagicMock()
-    vs.shelter_metadata.return_value = []
-    vs.search_result.return_value = SearchResult("- 知本國小")
-    svc = ChatService(vs, None)
-    with patch.object(svc, "generate_stream", return_value=iter(["知本國小: Taitung City\n"])) as gen:
-        # 沒有任何條件的語意題：交給檢索與模型
-        text = svc.chat("哪裡可以帶寵物避難", "en")
-    assert gen.call_args.args[1] == "en"
-    assert text == "知本國小: Taitung City"
 
 
 def test_village_origins_have_english_names():
@@ -197,7 +191,7 @@ def test_requests_to_ollama_ask_it_to_keep_the_models_loaded():
     from services.chat import llm_client
     from services.retrieval.embeddings import OllamaEmbedding
 
-    assert llm_client.payload("問題", stream=True)["keep_alive"] == config.OLLAMA_KEEP_ALIVE
+    assert llm_client.payload("問題", ["S1"])["keep_alive"] == config.OLLAMA_KEEP_ALIVE
     response = MagicMock()
     response.json.return_value = {"embeddings": [[0.1, 0.2]]}
     with patch("services.retrieval.embeddings.requests.post", return_value=response) as post:

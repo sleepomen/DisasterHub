@@ -19,7 +19,7 @@ from services.retrieval.knowledge import (
     parse_file,
     sources_text,
 )
-from tests.chat.test_chat_service import FakeRepo, FakeStream, ndjson, text_only
+from tests.chat.test_chat_service import FakeRepo, hit, picks, text_only
 
 SAMPLE = """# 颱風
 
@@ -193,7 +193,8 @@ class FakeKnowledge:
 
 
 def make_service(knowledge):
-    vs = text_only(MagicMock())
+    fuli = hit("[HUALIEN] 富里國小", 120, "富里鄉", document="富里國小是花蓮地區的避難收容場所，容量 120 人。")
+    vs = text_only(MagicMock(), [fuli])
     vs.search.return_value = "- 富里國小是花蓮地區的避難收容場所，容量 120 人。"
     vs.shelter_metadata.return_value = []
     return ChatService(vs, FakeRepo(), knowledge=knowledge)
@@ -252,19 +253,18 @@ def test_mixed_prompt_gives_the_model_only_the_shelter_half():
     svc = make_service(FakeKnowledge())
     question = "土石流紅色警戒要準備什麼，富里鄉有哪些避難所"
     context, _ = svc.build_context(question)
-    prompt = svc.build_prompt(question, context)
+    prompt, _ = svc.build_prompt(question, context)
     assert KNOWLEDGE_HEADER not in prompt and CHUNK.text not in prompt
     assert "富里國小" in prompt
-    assert "【使用者問題】\n富里鄉有哪些避難所\n" in prompt
+    assert prompt.endswith("【使用者問題】\n富里鄉有哪些避難所")
 
 
 def test_mixed_stream_sends_passage_then_shelters_then_sources():
     svc = make_service(FakeKnowledge())
-    reply = ndjson("富里國小：富里鄉，容量 120 人。\n")
-    with patch("services.chat.llm_client.requests.post", return_value=FakeStream(reply)):
+    with patch("services.chat.llm_client.requests.post", return_value=picks("S1")):
         text = svc.chat("土石流紅色警戒要準備什麼，富里鄉有哪些避難所")
     passage = text.index(CHUNK.text)
-    shelters = text.index("富里國小：富里鄉")
+    shelters = text.index("富里國小\n- 容量 120 人")
     sources = text.index("資料來源：")
     assert passage < shelters < sources
 

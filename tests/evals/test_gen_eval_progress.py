@@ -26,15 +26,11 @@ class FakeChatService:
     def build_context(self, query):
         return f"- {query}是避難收容場所，容量 500 人。", None
 
-    def build_prompt(self, query, context):
-        return f"{context}\n{query}"
-
-    def generate(self, prompt):
-        FakeChatService.generated.append(prompt)
-        return {"response": "宜蘭國小容量 500 人。", "done_reason": "stop", "eval_count": 12}
-
-    def guard_reply(self, reply, prompt):
-        return reply, []
+    def model_answer(self, query, context):
+        from services.chat.service import ModelAnswer
+        FakeChatService.generated.append(f"{context}\n{query}")
+        raw = {"response": '{"shelter_ids": ["S1"]}', "done_reason": "stop", "eval_count": 12}
+        return ModelAnswer("宜蘭國小容量 500 人。", ["S1"], ["S1"], raw)
 
 
 def test_progress_path_is_derived_from_output():
