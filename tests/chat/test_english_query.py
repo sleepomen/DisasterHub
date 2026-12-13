@@ -61,9 +61,11 @@ def test_word_boundaries_apply_to_every_alternative():
 def test_near_puts_the_place_first():
     assert rewrite("Shelters near 知本").startswith("知本附近")
     assert rewrite("Shelters near Luodong").startswith("羅東鎮附近")
-    # 認不得的英文小地名照樣放在「附近」前面，交給「找不到這個地方」那條路
-    assert intent.place_before_geo_word(rewrite("Shelters near Zhiben")) == "Zhiben"
-    assert intent.place_before_geo_word(rewrite("Where's the closest shelter to Qixingtan?")) == "Qixingtan"
+    # 拼音寫的小地名查對照表換回中文，地名索引才認得
+    assert intent.place_before_geo_word(rewrite("Shelters near Zhiben")) == "知本"
+    assert intent.place_before_geo_word(rewrite("Where's the closest shelter to Qixingtan?")) == "七星潭"
+    # 對照表也沒有的照樣放在「附近」前面，交給「找不到這個地方」那條路
+    assert intent.place_before_geo_word(rewrite("Shelters near Gotham")) == "Gotham"
 
 
 def test_near_me_asks_for_coordinates_and_coordinates_are_read():
@@ -144,16 +146,36 @@ def test_school_and_office_names():
     assert query_rules.analyze(rewrite("Luodong Performance Hall")).facilities == []
 
 
-def test_english_street_names_go_to_the_unknown_place_reply():
-    # 資料裡的路名只有中文；交給語意檢索只會拿別處的避難所來答（評測裡距離 0.45～0.63，門檻擋不住）
-    assert intent.place_before_geo_word(rewrite("Shelters on Linsen Road")) == "Linsen Road"
-    assert intent.place_before_geo_word(rewrite("Near Jieren Street")) == "Jieren Street"
-    assert intent.place_before_geo_word(rewrite("Cihui 3rd Street")) == "Cihui 3rd Street"
+@pytest.mark.parametrize("query, road", [
+    ("Shelters on Linsen Road", "林森路"),
+    ("Near Jieren Street", "介仁街"),
+    ("Cihui 3rd Street", "慈惠三街"),
+    ("Cihui Third Street", "慈惠三街"),
+    ("On Duli Road", "都歷路"),  # 「都」預設讀 dou，路牌寫 Du
+    ("Shelters on Jhongjheng Rd.", "中正路"),  # 通用拼音
+    ("Shelters on Chungcheng Road, Section 1", "中正路"),  # 威妥瑪，段不影響
+])
+def test_romanized_street_names_become_the_chinese_road(query, road):
+    # 跟問「林森路的避難所」一樣交給檢索：地址裡有路名，不是「找不到這個地方」
+    text = rewrite(query)
+    assert road in text
+    assert intent.place_before_geo_word(text) is None
+
+
+def test_unknown_english_street_still_goes_to_the_unknown_place_reply():
+    # 對照表沒有的路名：交給語意檢索只會拿別處的避難所來答（評測裡距離 0.45～0.63，門檻擋不住）
+    assert intent.place_before_geo_word(rewrite("Shelters on Main Street")) == "Main Street"
     # 路名本身是鄉鎮時照鄉鎮篩選
     assert query_rules.analyze(rewrite("Dawu Street")).township == "大武鄉"
 
 
+@pytest.mark.parametrize("query", ["Shelters near Zhiben", "Shelters near Jhihben", "Shelters near Chihpen",
+                                   "Is there a shelter in Zhiben?"])
+def test_romanized_place_names_in_any_system(query):
+    assert rewrite(query).startswith("知本附近")
+
+
 def test_unknown_english_place_reply_asks_for_chinese():
     from services.chat.replies import unknown_place_reply
-    assert "only recognised in Chinese" in unknown_place_reply("Linsen Road", "en")
-    assert "only recognised in Chinese" not in unknown_place_reply("龜山島", "en")
+    assert "try writing it in Chinese" in unknown_place_reply("Linsen Road", "en")
+    assert "try writing it in Chinese" not in unknown_place_reply("龜山島", "en")
