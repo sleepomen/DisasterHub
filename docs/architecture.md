@@ -132,6 +132,7 @@ DisasterHub/
 │   ├── warning_zones.json           # Warning zones announced as village lists (Mataian Creek barrier lake), with sources
 │   ├── east_roads.json.gz           # Road network of the three eastern counties (OpenStreetMap, ODbL)
 │   ├── east_places.json             # Place names of the three eastern counties (OpenStreetMap, ODbL)
+│   ├── english_place_names.json.gz  # Hanyu / Tongyong / Wade-Giles spellings of those places and road names → Chinese
 │   ├── shelter_coordinate_fixes.json # Official shelter coordinates corrected from OpenStreetMap
 │   └── knowledge/                   # Disaster-preparedness passages, one Markdown file per hazard (README explains the format)
 │
@@ -143,6 +144,7 @@ DisasterHub/
 │   │   ├── build_shelters.py   # National Fire Agency CSV → data_for_refuge/*.json
 │   │   ├── build_road_network.py # OpenStreetMap PBF → east_roads.json.gz (pgRouting edge table)
 │   │   ├── build_place_names.py # OpenStreetMap PBF → east_places.json (villages, landmarks)
+│   │   ├── build_english_names.py # east_places + road names → english_place_names.json.gz (pypinyin)
 │   │   └── build_villages.py   # Ministry of the Interior population + OSM village boundaries and buildings → east_villages.json
 │   ├── report/
 │   │   └── capacity_report.py  # Capacity gap report → reports/capacity_gap.{md,json}

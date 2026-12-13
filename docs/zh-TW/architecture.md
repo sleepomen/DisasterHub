@@ -132,6 +132,7 @@ DisasterHub/
 │   ├── warning_zones.json           # 以村里名單公布的警戒區（馬太鞍溪堰塞湖），附出處
 │   ├── east_roads.json.gz           # 宜花東路網（OpenStreetMap，ODbL）
 │   ├── east_places.json             # 宜花東地名（OpenStreetMap，ODbL）
+│   ├── english_place_names.json.gz  # 地名與路名的漢語、通用、威妥瑪拼法 → 中文
 │   ├── shelter_coordinate_fixes.json # 用 OpenStreetMap 修正的官方避難所座標
 │   └── knowledge/                   # 防災知識文件，每種災害一個 Markdown 檔（格式見資料夾內 README）
 │
@@ -143,6 +144,7 @@ DisasterHub/
 │   │   ├── build_shelters.py   # 消防署 CSV → data_for_refuge/*.json
 │   │   ├── build_road_network.py # OpenStreetMap PBF → east_roads.json.gz（pgRouting 邊表）
 │   │   ├── build_place_names.py # OpenStreetMap PBF → east_places.json（村落、地標）
+│   │   ├── build_english_names.py # 地名與路名 → english_place_names.json.gz（pypinyin）
 │   │   └── build_villages.py   # 內政部村里人口 + OSM 村里界與建物 → east_villages.json
 │   ├── report/
 │   │   └── capacity_report.py  # 容量缺口報告 → reports/capacity_gap.{md,json}
