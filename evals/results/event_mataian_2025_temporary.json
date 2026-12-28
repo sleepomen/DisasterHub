@@ -1,0 +1,122 @@
+{
+ "event": {
+  "id": "mataian_2025",
+  "name": "2025 年樺加沙颱風，馬太鞍溪堰塞湖溢流",
+  "date": "2025-09-23",
+  "hazard": "flood"
+ },
+ "radius_km": 10,
+ "opened": [
+  {
+   "name": "[HUALIEN] 光復高職體育館",
+   "capacity": 169,
+   "township": "光復鄉",
+   "village": "大同村",
+   "warning_zone": [
+    "馬太鞍溪堰塞湖警戒區"
+   ]
+  },
+  {
+   "name": "[HUALIEN] 大進國小",
+   "capacity": 306,
+   "township": "光復鄉",
+   "village": "大進村",
+   "warning_zone": []
+  },
+  {
+   "name": "[HUALIEN] 萬榮國小",
+   "capacity": 4,
+   "township": "萬榮鄉",
+   "village": "萬榮村",
+   "warning_zone": []
+  }
+ ],
+ "scenarios": [
+  {
+   "township": "光復鄉",
+   "before": {
+    "destinations": 17,
+    "capacity": 2270,
+    "evacuees": 2783,
+    "unplaced": {
+     "0.8": 0,
+     "1.0": 513,
+     "1.2": 1070
+    },
+    "temporary_used": []
+   },
+   "after": {
+    "destinations": 19,
+    "capacity": 2580,
+    "evacuees": 2783,
+    "unplaced": {
+     "0.8": 0,
+     "1.0": 203,
+     "1.2": 760
+    },
+    "temporary_used": [
+     "[HUALIEN] 大進國小",
+     "[HUALIEN] 萬榮國小"
+    ]
+   },
+   "unplaced_change": -310
+  },
+  {
+   "township": "萬榮鄉",
+   "before": {
+    "destinations": 17,
+    "capacity": 2300,
+    "evacuees": 2222,
+    "unplaced": {
+     "0.8": 0,
+     "1.0": 0,
+     "1.2": 366
+    },
+    "temporary_used": []
+   },
+   "after": {
+    "destinations": 19,
+    "capacity": 2610,
+    "evacuees": 2222,
+    "unplaced": {
+     "0.8": 0,
+     "1.0": 0,
+     "1.2": 56
+    },
+    "temporary_used": [
+     "[HUALIEN] 大進國小",
+     "[HUALIEN] 萬榮國小"
+    ]
+   },
+   "unplaced_change": 0
+  },
+  {
+   "township": "鳳林鎮",
+   "before": {
+    "destinations": 18,
+    "capacity": 1934,
+    "evacuees": 2920,
+    "unplaced": {
+     "0.8": 402,
+     "1.0": 986,
+     "1.2": 1570
+    },
+    "temporary_used": []
+   },
+   "after": {
+    "destinations": 19,
+    "capacity": 1938,
+    "evacuees": 2920,
+    "unplaced": {
+     "0.8": 398,
+     "1.0": 982,
+     "1.2": 1566
+    },
+    "temporary_used": [
+     "[HUALIEN] 萬榮國小"
+    ]
+   },
+   "unplaced_change": -4
+  }
+ ]
+}
