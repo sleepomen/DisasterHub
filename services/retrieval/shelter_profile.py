@@ -225,6 +225,13 @@ def details_text(s) -> str:
     模型會把「適合避難弱者：未知」講成「不適合」
     """
     parts = []
+    if getattr(s, "temporary", False):
+        when = getattr(s, "opened_at", "")
+        note = getattr(s, "source_note", "")
+        parts.append(
+            f"這是臨時開設的收容所{f'（{when} 開設）' if when else ''}，不在消防署的避難收容處所名冊裡"
+            f"{f'；依據：{note}' if note else ''}。"
+        )
     hazards = list(getattr(s, "hazards", ()) or ())
     if hazards:
         parts.append(f"適用災害：{'、'.join(hazards)}。")

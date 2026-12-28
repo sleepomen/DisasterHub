@@ -227,6 +227,8 @@ class VectorStore:
             # ChromaDB 的 metadata 不收 None：來源沒填的一律當 False（篩選「適合避難弱者」時寧可少列，不能多列）
             "indoor": bool(getattr(s, "indoor", None)),
             "vulnerable_ok": bool(getattr(s, "vulnerable_ok", None)),
+            "temporary": bool(getattr(s, "temporary", False)),
+            "opened_at": getattr(s, "opened_at", "") or "",
             **{key: label in hazards for label, key in HAZARD_KEYS.items()},
         }
 
@@ -298,6 +300,17 @@ class VectorStore:
         self._write_fingerprint(self._fingerprint(documents), len(documents))
         logger.info("VectorStore: 局部更新 %d 筆避難所索引", len(shelters))
         return len(shelters)
+
+    def delete_shelters(self, names: list[str]) -> int:
+        """從索引拿掉幾間避難所（撤除臨時收容所時用），指紋跟著落地的內容走"""
+        if not names:
+            return 0
+        with self._lock:
+            self.collection.delete(ids=[self.doc_id(n) for n in names])
+            stored = self.collection.get(include=["documents"])
+        documents = stored.get("documents") or []
+        self._write_fingerprint(self._fingerprint(documents), len(documents))
+        return len(names)
 
     def count_where(self, where: dict | None) -> int:
         """符合 metadata 條件的文件數；沒有條件就是全部"""

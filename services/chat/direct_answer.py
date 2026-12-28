@@ -33,9 +33,16 @@ def _place(meta: dict, lang: str) -> str:
     return place_en(place) if lang == "en" else place
 
 
+def temporary_mark(meta: dict, lang: str = "zh") -> str:
+    """臨時開設的收容所在名稱後面標出來：它不在名冊裡，查證時要找的是開設的公告"""
+    if not meta.get("temporary"):
+        return ""
+    return " (temporary)" if lang == "en" else "（臨時開設）"
+
+
 def shelter_line(meta: dict, lang: str = "zh") -> str:
     """清單裡的一行：「名稱：鄉鎮，容量 N 人，剩餘空位 M 人」"""
-    name = strip_region_tag(meta["name"])
+    name = strip_region_tag(meta["name"]) + temporary_mark(meta, lang)
     place = _place(meta, lang)
     if lang == "en":
         return f"{name}: {place + ', ' if place else ''}{_capacity_text(meta, lang)}"
@@ -45,7 +52,13 @@ def shelter_line(meta: dict, lang: str = "zh") -> str:
 def shelter_detail(meta: dict, lang: str = "zh") -> str:
     """點名題：那一間的地址、收容狀況與消防署標註的適用災害"""
     en = lang == "en"
-    lines = [strip_region_tag(meta["name"])]
+    lines = [strip_region_tag(meta["name"]) + temporary_mark(meta, lang)]
+    if meta.get("temporary"):
+        when = meta.get("opened_at") or ""
+        lines.append(
+            f"- Opened as a temporary shelter{f' on {when}' if when else ''}; not in the Fire Agency's list" if en
+            else f"- 臨時開設的收容所{f'（{when} 開設）' if when else ''}，不在消防署的名冊裡"
+        )
     address = meta.get("address")
     if address:
         lines.append(f"- Address: {address}" if en else f"- 地址：{address}")

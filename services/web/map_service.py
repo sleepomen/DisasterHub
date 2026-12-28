@@ -18,6 +18,7 @@ class MapService:
             "lat": s.lat,
             "lon": s.lon,
             "address": s.address,
+            "temporary": s.temporary,
         }
 
     def to_map_points(self, shelters) -> list[dict]:
@@ -35,6 +36,9 @@ class MapService:
                 "outdoor": s.outdoor,
                 "vulnerable_ok": s.vulnerable_ok,
                 "phone": s.phone,
+                "temporary": s.temporary,
+                "opened_at": s.opened_at,
+                "source_note": s.source_note,
             }
             for s in shelters
         ]
