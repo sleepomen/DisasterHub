@@ -274,3 +274,58 @@ def test_capacity_report_page_sorts_and_filters(page):
     assert 0 < roads.count() < all_roads
     assert set(page.locator("#towns-table tbody td:nth-child(1)").all_inner_texts()) == {"臺東縣"}
     assert page.errors == []
+
+
+def test_temporary_shelter_open_and_close(page):
+    """登入後在地圖選點開設臨時收容所：清單、方形標記、資訊框都要出現，撤除後消失"""
+    user, password = os.environ.get("ADMIN_USERNAME"), os.environ.get("ADMIN_PASSWORD")
+    if not user or not password:
+        pytest.skip("沒有 ADMIN_USERNAME / ADMIN_PASSWORD，跳過需要登入的臨時收容所")
+    name = "E2E測試收容所"
+    full = f"[YILAN] {name}"
+    page.on("dialog", lambda d: d.accept())  # 撤除前的確認視窗
+    if not page.locator("#login-overlay").is_visible():
+        page.click("#btn-login-open")
+    page.fill("#login-user", user)
+    page.fill("#login-pass", password)
+    page.click("#btn-login")
+    page.wait_for_selector("#login-overlay", state="hidden")
+    try:
+        assert "目前沒有" in page.locator("#temp-list").inner_text()
+        page.evaluate("() => window.__map.setView([24.85, 121.80], 11, {animate: false})")
+        page.wait_for_timeout(1000)
+        click_map(page, *PICK)
+        assert "頭城鎮" in page.locator("#temp-where").inner_text()
+        page.fill("#temp-name", name)
+        page.fill("#temp-capacity", "120")
+        page.fill("#temp-note", "e2e")
+        page.click("#btn-temp-add")
+        page.wait_for_function(f"document.getElementById('temp-list').innerText.includes('{name}')", timeout=30000)
+        assert page.locator(".shelter-temp").count() == 1
+        page.locator(".shelter-temp").first.click(force=True)
+        page.wait_for_timeout(600)
+        popup = page.locator(".leaflet-popup-content").inner_text()
+        assert "臨時開設" in popup and "e2e" in popup
+        page.evaluate("() => window.__map.closePopup()")
+        # 同名再開一次：名稱重複，表單顯示錯誤、不新增
+        page.fill("#temp-name", name)
+        page.fill("#temp-capacity", "50")
+        page.click("#btn-temp-add")
+        page.wait_for_selector("#temp-error", state="visible")
+        assert name in page.locator("#temp-error").inner_text()
+        # 聊天點名問：回答標出臨時開設
+        assert "臨時開設" in ask(page, f"{name}在哪")
+
+        page.click(f"#temp-list [aria-label='撤除 {name}']")
+        page.wait_for_function("document.getElementById('temp-list').innerText.includes('目前沒有')", timeout=30000)
+        assert page.locator(".shelter-temp").count() == 0
+    finally:
+        # 測試中途失敗時才會留下來：已經撤除就不再刪，否則 404 會被當成頁面錯誤
+        page.evaluate("""async name => {
+            const open = await (await fetch('/api/temporary_shelters')).json();
+            if (open.some(s => s.name === name)) {
+                await fetch('/api/temporary_shelters/' + encodeURIComponent(name), {method: 'DELETE'});
+            }
+        }""", full)
+    # 409 是故意觸發的，不算頁面錯誤
+    assert [e for e in page.errors if not e.startswith("409 ")] == []
