@@ -121,7 +121,7 @@ def test_distance_queries_have_a_matching_geography_index():
 
 # 消防署點位檔的欄位：一筆完整的資料列（SELECT_COLUMNS 的 14 欄）
 FULL_ROW = ("[TAITUNG] 大武國小", 350, 0, 22.365, 120.905, "臺東縣大武鄉民族街2巷49號",
-            "大武鄉", "大武村", ["水災", "震災"], True, False, True, "089-791826", "大鳥村1-6鄰")
+            "大武鄉", "大武村", ["水災", "震災"], True, False, True, "089-791826", "大鳥村1-6鄰", False, "", "")
 
 
 def _repo_returning(rows):
@@ -138,6 +138,7 @@ def test_full_rows_map_to_shelters_with_official_fields():
     assert (s.township, s.village, s.hazards, s.indoor, s.outdoor, s.vulnerable_ok) == (
         "大武鄉", "大武村", ("水災", "震災"), True, False, True)
     assert (s.phone, s.serves) == ("089-791826", "大鳥村1-6鄰")
+    assert (s.temporary, s.opened_at, s.source_note) == (False, "", "")
 
 
 def test_nearest_distance_is_read_after_all_shelter_columns():

@@ -597,7 +597,7 @@ def test_simulate_response_shape_is_unchanged(client):
         )
     assert res.status_code == 200
     row = res.json()["impacted_shelters"][0]
-    assert set(row) == {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address"}
+    assert set(row) == {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address", "temporary"}
     assert (row["name"], row["current_ppl"], row["remaining"]) == ("[HUALIEN] 甲", 10, 90)
 
 
@@ -620,7 +620,7 @@ def test_nearest_shelter_response_shape(client):
     body = res.json()
     assert body["count"] == 1
     row = body["shelters"][0]
-    assert set(row) == {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address",
+    assert set(row) == {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address", "temporary",
                         "distance_km", "road_distance_km", "unreachable", "hazard_m", "walk_min", "drive_min"}
     assert (row["distance_km"], row["road_distance_km"], row["remaining"]) == (2.5, 3.14, 280)
 

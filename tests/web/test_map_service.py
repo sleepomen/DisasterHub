@@ -51,7 +51,7 @@ class TestMapService(unittest.TestCase):
         shelter = Shelter(name="[HUALIEN] 甲", capacity=100, lat=23.9, lon=121.6, current_people=10, address="花蓮市")
         row = MapService().to_impacted([shelter])[0]
         self.assertEqual(
-            set(row), {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address"}
+            set(row), {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address", "temporary"}
         )
         # 領域模型叫 current_people，對外一律是 current_ppl，改名只發生在這一層
         self.assertEqual(row["current_ppl"], 10)
@@ -66,8 +66,8 @@ class TestMapService(unittest.TestCase):
         row = MapService().to_nearest([nearby])[0]
         self.assertEqual(
             set(row),
-            {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address", "distance_km", "road_distance_km",
-             "unreachable", "hazard_m", "walk_min", "drive_min"},
+            {"name", "capacity", "current_ppl", "remaining", "lat", "lon", "address", "temporary", "distance_km",
+             "road_distance_km",             "unreachable", "hazard_m", "walk_min", "drive_min"},
         )
         self.assertEqual(row["distance_km"], 1.23)
         # 路網算不出來時是 None，不是 0：0 會被當成「就在旁邊」
