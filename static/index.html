@@ -54,6 +54,7 @@
             <!-- 色塊的顏色由 static/js/main.js 依 data-theme 從 THEME 填入，跟地圖上畫的是同一組 -->
             <div class="legend-item"><div class="legend-dot" aria-hidden="true" data-theme="hualienTaitung"></div><span data-i18n="legend_hualien_taitung">花蓮 / 台東避難所</span></div>
             <div class="legend-item"><div class="legend-dot" aria-hidden="true" data-theme="yilan"></div><span data-i18n="legend_yilan">宜蘭避難所</span></div>
+            <div class="legend-item"><div class="legend-dot legend-square" aria-hidden="true" data-theme="temporary"></div><span data-i18n="legend_temporary">臨時收容所（不在名冊）</span></div>
             <div class="legend-item"><div class="legend-dot" aria-hidden="true" data-theme="crowd"></div><span data-i18n="legend_crowd">疏散中人群</span></div>
             <div class="legend-item"><div class="legend-line" aria-hidden="true" data-theme="route"></div><span data-i18n="legend_route">疏散路線</span></div>
             <div class="legend-item"><div class="legend-ring" aria-hidden="true" data-theme="origin"></div><span data-i18n="legend_origin">疏散起點（村里）</span></div>
@@ -151,6 +152,20 @@
             <button type="button" class="btn-primary" id="btn-simulate" data-i18n="btn_simulate">執行空間模擬</button>
             <button type="button" class="btn-danger" id="btn-reset" data-i18n="btn_reset">清除所有圖層</button>
         </div>
+
+        <!-- 臨時收容所：災害當下開設、不在消防署名冊裡的場所（static/js/temporary.js） -->
+        <div class="panel-section temp-section">
+            <div class="section-header" data-i18n="section_temp">臨時收容所</div>
+            <ul class="temp-list" id="temp-list" aria-live="polite"></ul>
+            <form id="temp-form" class="temp-form" hidden>
+                <p class="temp-where" id="temp-where"></p>
+                <input class="input-field" type="text" id="temp-name" maxlength="60" required placeholder="名稱，例如 大進國小" data-i18n-placeholder="temp_name" aria-label="名稱" data-i18n-aria-label="temp_name_label">
+                <input class="input-field" type="number" id="temp-capacity" min="1" max="100000" required placeholder="可收容人數" data-i18n-placeholder="temp_capacity" aria-label="可收容人數" data-i18n-aria-label="temp_capacity">
+                <input class="input-field" type="text" id="temp-note" maxlength="200" placeholder="依據，例如 縣府 9/23 公告（選填）" data-i18n-placeholder="temp_note" aria-label="依據" data-i18n-aria-label="temp_note_label">
+                <div id="temp-error" class="login-error" role="alert" hidden></div>
+                <button type="submit" class="btn-primary" id="btn-temp-add" data-i18n="temp_add">在選點位置開設</button>
+            </form>
+        </div>
     </aside>
 
     <aside id="chat-panel" class="overlay-panel" aria-label="決策助手" data-i18n-aria-label="tab_chat">
@@ -204,6 +219,7 @@
 <script src="/static/js/crowd.js"></script>
 <script src="/static/js/simulation.js"></script>
 <script src="/static/js/picking.js"></script>
+<script src="/static/js/temporary.js"></script>
 <script src="/static/js/chat.js"></script>
 <script src="/static/js/main.js"></script>
 </body>

@@ -32,12 +32,14 @@ function showPickedCentre() {
         if (check) check.remove();
     });
     if (pickedMarker) pickedMarker.setTooltipContent(pickedLabel());
+    showTempWhere();
 }
 
 function clearPickedCentre() {
     picked = null;
     document.getElementById('loc-display').removeAttribute('title');
     if (pickedMarker) { map.removeLayer(pickedMarker); pickedMarker = null; }
+    showTempWhere();
 }
 
 map.on('click', async (e) => {

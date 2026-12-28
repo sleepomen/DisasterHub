@@ -20,6 +20,8 @@ if (langBtn) {
     langBtn.addEventListener('click', () => {
         I18N.set(I18N.lang === 'en' ? 'zh' : 'en');
         if (picked) showPickedCentre();
+        showTempWhere();
+        renderTemporaryList();
         addChat(I18N.t('lang_switched'), 'ai');
     });
 }

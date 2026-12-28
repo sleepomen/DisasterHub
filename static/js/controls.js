@@ -9,6 +9,7 @@ const THEME = {
     accentTrack: '#DDD4C3',
     hualienTaitung: '#2F6F73',      // 花蓮、台東的避難所
     yilan: '#4A6FA5',               // 宜蘭的避難所
+    temporary: '#8A5A2B',           // 臨時開設、不在名冊裡的收容所（方形，跟圓點分開）
     loadLow: '#3E7B5A',             // 收容率 < 50%
     loadMid: '#C08A1E',             // 50%～80%
     loadHigh: '#B23A2E',            // ≥ 80%

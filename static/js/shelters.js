@@ -48,13 +48,15 @@ function getOccupancyColor(rate) {
     return THEME.loadHigh;
 }
 
-function createMarkerIcon(baseColor, size, occupancyRate) {
+function createMarkerIcon(baseColor, size, occupancyRate, temporary) {
     const color = occupancyRate > 0 ? getOccupancyColor(occupancyRate) : baseColor;
-    // 白邊圓點：大小依容量，顏色依地區；有人收容之後改成收容率的顏色
+    // 白邊圓點：大小依容量，顏色依地區；有人收容之後改成收容率的顏色。
+    // 臨時開設的畫成方形：收容後顏色會變，只靠顏色會跟名冊裡的分不開
     const s = Math.round(size * 0.75 + 4);
+    const shape = temporary ? 'shelter-dot shelter-temp' : 'shelter-dot';
     return L.divIcon({
         className: '',
-        html: `<div class="shelter-dot" style="width:${s}px;height:${s}px;background:${color}"></div>`,
+        html: `<div class="${shape}" style="width:${s}px;height:${s}px;background:${color}"></div>`,
         iconSize: [s, s],
         iconAnchor: [s/2, s/2],
     });
@@ -92,6 +94,7 @@ async function loadShelters() {
     if (statShelters) statShelters.textContent = allShelterData.length;
     if (statCapacity) statCapacity.textContent = allShelterData.reduce((s, d) => s + (d.z || 0), 0).toLocaleString();
     renderMarkers(allShelterData);
+    renderTemporaryList();
 }
 
 function renderMarkers(data) {
@@ -99,14 +102,14 @@ function renderMarkers(data) {
     markers = [];
 
     data.forEach(d => {
-        const baseColor = d.name.includes('YILAN') ? THEME.yilan : THEME.hualienTaitung;
+        const baseColor = d.temporary ? THEME.temporary : d.name.includes('YILAN') ? THEME.yilan : THEME.hualienTaitung;
         // 消防署資料的容量中位數只有 70 人：用平方根才分得出大小，線性的話幾乎全部縮成最小值
         const size = Math.max(10, Math.min(26, 6 + Math.sqrt(d.z || 0)));
         const occ = shelterOccupancy[d.name] || 0;
         const rate = d.z > 0 ? occ / d.z : 0;
 
         const marker = L.marker([d.lat, d.lon], {
-            icon: createMarkerIcon(baseColor, size, rate)
+            icon: createMarkerIcon(baseColor, size, rate, d.temporary)
         });
 
         marker.bindPopup(() => buildPopup(d));
@@ -123,9 +126,13 @@ function escapeHtml(text) {
 }
 
 function buildPopup(d) {
-    const name = `<div class="popup-name">${escapeHtml(d.name.replace(/\[.*?\]\s*/,''))}</div>`;
+    let name = `<div class="popup-name">${escapeHtml(d.name.replace(/\[.*?\]\s*/,''))}</div>`;
+    if (d.temporary) {
+        name += `<div class="popup-temp">${escapeHtml(I18N.t('popup_temporary_note', { when: d.opened_at || '' }))}</div>`;
+    }
     // 消防署資料：沒填的欄位不顯示，不寫「否」
     const details = [];
+    if (d.temporary && d.source_note) details.push([I18N.t('popup_source'), d.source_note]);
     const sep = I18N.lang === 'en' ? ', ' : '、';
     if (d.hazards && d.hazards.length) {
         details.push([I18N.t('popup_hazards'), d.hazards.map(h => I18N.t(`hazard_${h}`)).join(sep)]);
@@ -158,7 +165,7 @@ function updateMarkerColor(markerObj) {
     const d = markerObj.userData;
     const occ = shelterOccupancy[d.name] || 0;
     const rate = d.z > 0 ? occ / d.z : 0;
-    markerObj.setIcon(createMarkerIcon(markerObj.baseColor, markerObj.markerSize, rate));
+    markerObj.setIcon(createMarkerIcon(markerObj.baseColor, markerObj.markerSize, rate, d.temporary));
 }
 
 function filterMarkers() {

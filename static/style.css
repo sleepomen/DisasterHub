@@ -395,6 +395,20 @@
         .legend-area { width: 11px; height: 11px; border-radius: 2px; border: 1.5px solid; flex-shrink: 0; }
         /* 避難所標記（static/js/shelters.js 的 createMarkerIcon）：顏色由 JS 給，這裡只管形狀 */
         .shelter-dot { border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 1px 3px rgba(60, 48, 30, 0.35); }
+        /* 臨時開設、不在名冊裡的收容所：方形 */
+        .shelter-dot.shelter-temp, .legend-dot.legend-square { border-radius: 2px; }
+        .popup-temp { font-size: 11.5px; color: var(--text-dim); margin: -2px 0 6px; }
+        /* 模擬面板底下的臨時收容所清單與開設表單（static/js/temporary.js） */
+        .temp-list { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+        .temp-item { display: flex; align-items: center; gap: 6px; }
+        .temp-name { flex: 1; min-width: 0; text-align: left; padding: 5px 0; background: none; border: none; font: inherit; font-size: 12.5px; color: var(--text); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .temp-name:hover { color: var(--accent); }
+        .temp-remove { padding: 4px 6px; font-size: 12px; }
+        .temp-empty { font-size: 12px; color: var(--text-faint); padding: 2px 0; }
+        .temp-form { display: flex; flex-direction: column; gap: 6px; }
+        .temp-form[hidden] { display: none; }
+        .temp-form .input-field { width: 100%; flex: none; }
+        .temp-where { margin: 0; font-size: 12px; color: var(--text-dim); line-height: 1.5; }
 
         /* 右側聊天 */
         #chat-panel {

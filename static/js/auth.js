@@ -19,6 +19,9 @@ function renderAuth() {
     if (authChip) authChip.hidden = !authState.user;
     if (authUser) authUser.textContent = authState.user || '';
     if (loginOpenBtn) loginOpenBtn.hidden = !!authState.user || !authState.loginEnabled;
+    // 開設臨時收容所要登入；清單誰都看得到
+    const tempFormEl = document.getElementById('temp-form');
+    if (tempFormEl) tempFormEl.hidden = !authState.user;
 }
 
 function showLogin(message) {
@@ -120,6 +123,25 @@ async function postAuthed(url, body) {
     if (res.status === 503) throw new Error('AUTH_DISABLED');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
+}
+
+// 需要登入的 POST / DELETE，回傳狀態碼與內容：409、422 這類要講給使用者聽的錯誤由呼叫端處理，
+// 只有 401、503 跟 postAuthed 一樣丟出去
+async function requestAuthed(method, url, body) {
+    const res = await fetch(url, {
+        method,
+        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.status === 401) {
+        authState.user = null;
+        renderAuth();
+        showLogin(I18N.t('session_expired'));
+        throw new Error('AUTH_REQUIRED');
+    }
+    if (res.status === 503) throw new Error('AUTH_DISABLED');
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
 }
 
 function describeAuthError(err) {
