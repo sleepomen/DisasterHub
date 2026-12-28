@@ -731,6 +731,23 @@ The warning zone is 12 villages in Guangfu, Fenglin and Wanrong, 11,659 register
 
 Limits: one event; the village list comes from the warning being lifted under the same mechanism in July 2026 (the 2025 reports give only the count, 12); the population is from 2026-09, after the event; the shelter counts are the two published on 9/24, the morning press release and "more than 600" that night.
 
+### With the places that were opened
+
+[Temporary shelters](simulation-and-routing.md#temporary-shelters) let a responder add places that are not in the list. `evals/run_event_temporary.py` asks what that would have changed: it adds the three missing places from the event file (coordinates from OpenStreetMap, capacity set to the people they held on 9/24, so a lower bound) and reruns the capacity report's flood scenarios for the zone's townships. It needs the database, so it runs in the app container; the three rows exist for about half a minute and are always removed:
+
+```bash
+docker exec disaster_app python evals/run_event_temporary.py > evals/results/event_mataian_2025_temporary.json
+```
+
+| Flood scenario (base ratio) | Unplaced before | After | Temporary shelters used |
+|---|---:|---:|---|
+| Guangfu | 513 | 203 | 大進國小, 萬榮國小 |
+| Wanrong | 0 | 0 | 大進國小, 萬榮國小 |
+| Fenglin | 986 | 982 | 萬榮國小 |
+
+- **Two schools cut Guangfu's gap by 60%.** 大進國小 alone adds 306 places in a village outside the warning zone.
+- **光復高職體育館 is not used.** Placed like the API places a point without a village, at the nearest village origin, it falls in 大同村, which is on the warning-zone list, so floods skip it. It held 169 people. Either the nearest-origin rule put it in the wrong village (a responder can give the village, and the API checks it), or a whole-village zone is too coarse: on the day, a building in a warned village that stayed dry was still used. The data here cannot tell which, so neither rule was changed.
+
 ## Ablation
 
 Which layer does the work? `evals/run_rag_eval.py` runs the 207 retrieval questions with one layer removed at a time:
