@@ -57,12 +57,13 @@ ALERT_SOURCE = "capacity_report"
 ALERT_TTL_MINUTES = 10
 
 
-def empty(shelters: list) -> list:
+def empty(shelters: list, include_temporary: bool = False) -> list:
     """
     規劃看的是空的避難所：資料庫裡如果還留著上一次模擬的收容人數，報告不能跟著變。
-    臨時收容所（api/temporary.py）也不算：報告看的是名冊，同樣的資料一定得到同樣的報告
+    臨時收容所（api/temporary.py）也不算：報告看的是名冊，同樣的資料一定得到同樣的報告。
+    只有 evals/run_event_temporary.py 要看「把實際開設的場所算進去會怎樣」時才算
     """
-    return [replace(s, current_people=0) for s in shelters if not s.temporary]
+    return [replace(s, current_people=0) for s in shelters if include_temporary or not s.temporary]
 
 
 def with_people(origins: list[Origin], road_m: dict, people: dict[str, int]) -> tuple[list[Origin], dict]:
@@ -85,10 +86,11 @@ def drive_bottlenecks(repo, population: dict, lat: float, lon: float, dest: list
     return drive_summary(evacuation_bottlenecks(repo, plan["flows"], paths, "drive"))
 
 
-def run_scenario(repo, model, town: dict, kind: str, alerts: int = 0) -> dict | None:
+def run_scenario(repo, model, town: dict, kind: str, alerts: int = 0,
+                 include_temporary: bool = False) -> dict | None:
     sim_type = "flood" if kind == "flood_red" else kind
     lat, lon = town["lat"], town["lon"]
-    impacted = empty(repo.get_shelters_in_radius(lat, lon, RADIUS_KM))
+    impacted = empty(repo.get_shelters_in_radius(lat, lon, RADIUS_KM), include_temporary)
     chosen = destinations_for(repo, impacted, sim_type)
     dest = chosen.shelters
     population = model.estimate(lat, lon, RADIUS_KM, sim_type, sum(s.capacity for s in dest))
