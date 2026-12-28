@@ -6,6 +6,7 @@ from repositories.shelters import ShelterQueries
 from services.chat.direct_answer import shelter_detail, shelter_line
 from services.retrieval.shelter_profile import details_text
 from services.retrieval.vector_store import VectorStore
+from services.simulation.text import allocation_lines, shelter_label
 from tests.web.test_api_data import FAKE_SHELTERS, WRITE_HEADERS, client  # noqa: F401
 from tools.report.capacity_report import empty
 
@@ -115,3 +116,22 @@ def test_answers_and_index_say_it_is_temporary():
 
 def test_capacity_report_counts_only_the_official_list():
     assert [s.name for s in empty([*FAKE_SHELTERS, saved()])] == [s.name for s in FAKE_SHELTERS]
+
+
+def test_simulation_lists_temporary_shelters_and_replies_mark_them(client):  # noqa: F811
+    impacted = [FAKE_SHELTERS[0], saved()]
+    with patch(f"{REPO}.get_shelters_in_radius", return_value=impacted):
+        res = client.post("/api/simulate_disaster", headers=WRITE_HEADERS,
+                          json={"lat": 23.6556, "lon": 121.4232, "radius": 5, "type": "earthquake"})
+    assert res.status_code == 200
+    assert res.json()["evacuation"]["temporary"] == ["[HUALIEN] 大進國小"]
+
+
+def test_simulation_reply_marks_temporary_shelters():
+    plan = {"assigned": {"[HUALIEN] 大進國小": 250, "[HUALIEN] 光復國中": 80}, "temporary": ["[HUALIEN] 大進國小"]}
+    lines = allocation_lines(plan)
+    assert "- 大進國小（臨時開設）：分配 250 人" in lines
+    assert "- 光復國中：分配 80 人" in lines
+    assert "- 大進國小 (temporary): 250 people" in allocation_lines(plan, "en")
+    # 舊的模擬結果沒有 temporary 這個欄位：照原樣顯示
+    assert shelter_label("[HUALIEN] 大進國小", {}) == "大進國小"
