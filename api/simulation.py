@@ -119,6 +119,9 @@ async def reset_simulation(http_request: Request, x_api_key: str = Header(defaul
     deps.require_write_access(http_request, x_api_key)
     try:
         baseline = await asyncio.to_thread(DataSyncService().baseline_occupancy)
+        # 臨時收容所不在來源資料裡，重置就是回到 0 人
+        temporary = await asyncio.to_thread(deps.repo.get_all_shelters)
+        baseline |= {s.name: 0 for s in temporary if s.temporary}
         result = await asyncio.to_thread(deps.apply_occupancy, baseline)
     except Exception:
         logger.exception("重置收容人數失敗")
