@@ -168,6 +168,7 @@ DisasterHub/
 │       ├── crowd.js            # 疏散動畫與路線圖層
 │       ├── simulation.js       # 執行模擬與清除圖層的按鈕
 │       ├── picking.js          # 在地圖上點選模擬中心、村里起點
+│       ├── temporary.js        # 在選點位置開設、撤除臨時收容所
 │       ├── chat.js             # AI 助手對話框與串流回答
 │       ├── report.js           # 報告頁：可排序的表格、依縣篩選（只有 report.html 載入）
 │       └── main.js             # 半徑滑桿、語言切換、頁面載入；最後載入

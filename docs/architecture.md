@@ -168,6 +168,7 @@ DisasterHub/
 │       ├── crowd.js            # Evacuation animation and route layer
 │       ├── simulation.js       # Run-simulation and clear buttons
 │       ├── picking.js          # Picking the simulation centre on the map, village origins
+│       ├── temporary.js        # Opening and closing temporary shelters at the picked point
 │       ├── chat.js             # Assistant chat and streamed answers
 │       ├── report.js           # Capacity report page: sortable tables, county filter (loaded only by report.html)
 │       └── main.js             # Radius slider, language toggle, start-up; loaded last
