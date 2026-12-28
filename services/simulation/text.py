@@ -262,6 +262,13 @@ def route_lines(plan: dict, lang: str = "zh") -> list[str]:
 
 # ── 模擬追問的回答 ─────────────────────────────────────────
 
+def shelter_label(name: str, plan: dict | None, lang: str = "zh") -> str:
+    """顯示名稱；臨時開設、不在名冊裡的收容所在後面標出來（plan["temporary"]，api/temporary.py）"""
+    if name not in set((plan or {}).get("temporary") or ()):
+        return display_name(name)
+    return display_name(name) + (" (temporary)" if lang == "en" else "（臨時開設）")
+
+
 def allocation_lines(plan: dict, lang: str = "zh") -> list[str]:
     """
     每一間分到幾人，全部列出、不截斷。以前這是交給模型的資料：只列前 10 間再寫「其餘 4 間合計 650 人」時，
@@ -278,7 +285,7 @@ def allocation_lines(plan: dict, lang: str = "zh") -> list[str]:
             mode=MODE_TEXT_EN.get(plan.get("mode"), "on foot"),
         )
         lines = [f"Evacuation plan ({len(ranked)} shelters, {basis}, never over a shelter's free space):"]
-        lines += [f"- {display_name(name)}: {people} people" for name, people in ranked]
+        lines += [f"- {shelter_label(name, plan, lang)}: {people} people" for name, people in ranked]
         if plan.get("unplaced"):
             lines.append(f"Every reachable shelter in range is full; {plan['unplaced']} people could not be placed.")
         return lines
@@ -286,7 +293,7 @@ def allocation_lines(plan: dict, lang: str = "zh") -> list[str]:
         mode=MODE_TEXT.get(plan.get("mode"), "步行"),
     )
     lines = [f"疏散分配（共 {len(ranked)} 間，{basis}，並守住各避難所的剩餘空位）："]
-    lines += [f"- {display_name(name)}：分配 {people} 人" for name, people in ranked]
+    lines += [f"- {shelter_label(name, plan, lang)}：分配 {people} 人" for name, people in ranked]
     if plan.get("unplaced"):
         lines.append(f"範圍內避難所已全部額滿，仍有 {plan['unplaced']} 人無法安置。")
     return lines
@@ -348,7 +355,7 @@ def impacted_lines(sim: dict, lang: str = "zh") -> list[str]:
             if not note and s.name in near:
                 info = near[s.name]
                 note = f" (about {info['distance_m']} m from {', '.join(info['refs'])}; still used, take care during heavy rain)"
-            lines.append(f"{i}. {display_name(s.name)}: capacity {s.capacity}, sheltering {s.current_people}, "
+            lines.append(f"{i}. {shelter_label(s.name, plan, lang)}: capacity {s.capacity}, sheltering {s.current_people}, "
                          f"{s.remaining} spaces left{note}")
         return lines
     label = HAZARD_LABELS.get(plan.get("hazard"), "災害潛勢區域")
@@ -363,7 +370,7 @@ def impacted_lines(sim: dict, lang: str = "zh") -> list[str]:
         note = notes.get(reasons.get(s.name), "").format(zone=_zone_of(plan, s.name, lang))
         if not note and s.name in near:
             note = f"（{near_hazard_note(near[s.name], label)}，仍列為疏散目的地，豪雨期間請留意）"
-        lines.append(f"{i}. {display_name(s.name)}：容量 {s.capacity} 人，"
+        lines.append(f"{i}. {shelter_label(s.name, plan, lang)}：容量 {s.capacity} 人，"
                      f"目前收容 {s.current_people} 人，剩餘空間 {s.remaining} 人{note}")
     return lines
 
@@ -399,11 +406,11 @@ def advice_lines(sim: dict, lang: str = "zh") -> list[str]:
             lines.append(f"- Every reachable shelter in range is full and {unplaced} people still need a place: "
                          "bring in shelters outside the area or open temporary shelters.")
         elif with_room:
-            top = ", ".join(f"{display_name(s.name)} ({s.remaining})" for s in with_room[:3])
+            top = ", ".join(f"{shelter_label(s.name, plan, lang)} ({s.remaining})" for s in with_room[:3])
             lines.append(f"- The shelters in range can take everyone; {sum(s.remaining for s in with_room)} spaces "
                          f"are still free, most at {top}.")
         if busiest:
-            top = ", ".join(f"{display_name(n)} ({p} people)" for n, p in busiest)
+            top = ", ".join(f"{shelter_label(n, plan, lang)} ({p} people)" for n, p in busiest)
             lines.append(f"- The most evacuees go to {top}; send supplies and staff there first.")
         if slowest:
             lines.append(f"- The most congested road when driving is {slowest['label']} "
@@ -414,10 +421,10 @@ def advice_lines(sim: dict, lang: str = "zh") -> list[str]:
     if unplaced:
         lines.append(f"- 範圍內可前往的避難所已全部額滿，仍有 {unplaced} 人需要安置：請調度範圍外的避難所，或開設臨時收容處所。")
     elif with_room:
-        top = "、".join(f"{display_name(s.name)}（{s.remaining} 人）" for s in with_room[:3])
+        top = "、".join(f"{shelter_label(s.name, plan, lang)}（{s.remaining} 人）" for s in with_room[:3])
         lines.append(f"- 範圍內避難所足以安置全部疏散人口，目前還有 {sum(s.remaining for s in with_room)} 個空位，最多的是 {top}。")
     if busiest:
-        top = "、".join(f"{display_name(n)}（{p} 人）" for n, p in busiest)
+        top = "、".join(f"{shelter_label(n, plan, lang)}（{p} 人）" for n, p in busiest)
         lines.append(f"- 疏散人數最多的是 {top}，物資與人力可以優先安排到這幾處。")
     if slowest:
         lines.append(f"- 開車最塞的是 {slowest['label']}（{clearance_text(slowest['hours'])}才能全部通過），"

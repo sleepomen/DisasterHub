@@ -66,6 +66,8 @@ async def simulate(request: SimulateRequest, http_request: Request, x_api_key: s
     plan["undesignated"] = not_designated
     # 位在主管機關劃定的警戒區村里（例如馬太鞍溪堰塞湖下游），一樣不當目的地
     plan["warning_zone"] = chosen.warning
+    # 臨時開設、不在名冊裡的收容所（api/temporary.py）：回答裡要標出來
+    plan["temporary"] = sorted(s.name for s in impacted if s.temporary)
     plan["designation"] = DESIGNATED_HAZARD.get(request.type)
 
     deps.chat_service.set_simulation({
