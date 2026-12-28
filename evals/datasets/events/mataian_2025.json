@@ -61,5 +61,15 @@
         "quote": "目前收容超過600人"
       }
     }
-  ]
+  ],
+  "opened_shelters": {
+    "note": "9/24 實際收容、資料集裡沒有的三處：evals/run_event_temporary.py 把它們加成臨時收容所，重跑淹水情境。容量沒有公布，用 9/24 的安置人數，是「至少收得下」的下限。座標是 OpenStreetMap 校地範圍的中心；村里不寫死，跟 POST /api/temporary_shelters 沒給村里時一樣，取最近的村里起點",
+    "capacity_source": "https://www.mohw.gov.tw/cp-16-84048-1.html",
+    "coordinate_source": "OpenStreetMap（taiwan-latest.osm.pbf，2025-11 下載），© OpenStreetMap contributors, ODbL",
+    "shelters": [
+      {"name": "光復高職體育館", "osm": "way/278451866", "osm_name": "國立光復商工", "address": "花蓮縣光復鄉林森路100號", "lat": 23.667906, "lon": 121.427745, "capacity": 169},
+      {"name": "大進國小", "osm": "way/11173371", "osm_name": "大進國小", "address": "花蓮縣光復鄉大進村糖廠街4號", "lat": 23.654555, "lon": 121.419417, "capacity": 306},
+      {"name": "萬榮國小", "osm": "way/312021361", "osm_name": "萬榮國小", "address": "花蓮縣萬榮鄉萬榮村萬榮32號", "lat": 23.715765, "lon": 121.411041, "capacity": 4}
+    ]
+  }
 }
