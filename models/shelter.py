@@ -21,6 +21,12 @@ class Shelter:
     phone: str = ""
     # 預計收容村里
     serves: str = ""
+    # 災害當下由應變人員新增、不在消防署名冊裡的臨時收容所（api/temporary.py）。
+    # 2025 年馬太鞍溪溢流時，收容最多人的兩處都不在名冊裡（docs/evaluation.md 的真實事件對照）
+    temporary: bool = False
+    # 開設時間（台灣時間，「2025-09-24 10:00」）與依據（例如「縣府 9/24 新聞稿」）
+    opened_at: str = ""
+    source_note: str = ""
 
     @property
     def remaining(self) -> int:

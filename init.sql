@@ -15,7 +15,11 @@ CREATE TABLE IF NOT EXISTS shelters (
     outdoor BOOLEAN,
     vulnerable_ok BOOLEAN,
     phone VARCHAR(40) DEFAULT '',
-    serves TEXT DEFAULT ''
+    serves TEXT DEFAULT '',
+    -- 災害當下新增、不在消防署名冊裡的臨時收容所（api/temporary.py）；同步不刪也不蓋
+    temporary BOOLEAN DEFAULT FALSE,
+    opened_at TIMESTAMPTZ,
+    source_note TEXT DEFAULT ''
 );
 
 CREATE INDEX IF NOT EXISTS idx_shelters_geom ON shelters USING GIST (geom);

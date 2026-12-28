@@ -9,7 +9,8 @@ GEOGRAPHY_INDEX_SQL = "CREATE INDEX IF NOT EXISTS idx_shelters_geog ON shelters 
 SELECT_COLUMNS = (
     "name, capacity, current_ppl, ST_Y(geom::geometry), ST_X(geom::geometry), COALESCE(address, ''), "
     "COALESCE(township, ''), COALESCE(village, ''), COALESCE(hazards, '{}'), indoor, outdoor, vulnerable_ok, "
-    "COALESCE(phone, ''), COALESCE(serves, '')"
+    "COALESCE(phone, ''), COALESCE(serves, ''), COALESCE(temporary, FALSE), "
+    "COALESCE(to_char(opened_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD HH24:MI'), ''), COALESCE(source_note, '')"
 )
 
 # 消防署點位檔帶來的欄位。舊資料庫用 ADD COLUMN IF NOT EXISTS 補上，既有的列先是 NULL，下一次同步就會填好
@@ -22,6 +23,10 @@ SHELTER_DETAIL_COLUMNS_SQL = (
     "ALTER TABLE shelters ADD COLUMN IF NOT EXISTS vulnerable_ok BOOLEAN",
     "ALTER TABLE shelters ADD COLUMN IF NOT EXISTS phone VARCHAR(40) DEFAULT ''",
     "ALTER TABLE shelters ADD COLUMN IF NOT EXISTS serves TEXT DEFAULT ''",
+    # 臨時收容所（api/temporary.py）：同步不會刪掉、也不會蓋掉它們
+    "ALTER TABLE shelters ADD COLUMN IF NOT EXISTS temporary BOOLEAN DEFAULT FALSE",
+    "ALTER TABLE shelters ADD COLUMN IF NOT EXISTS opened_at TIMESTAMPTZ",
+    "ALTER TABLE shelters ADD COLUMN IF NOT EXISTS source_note TEXT DEFAULT ''",
 )
 
 
@@ -41,6 +46,9 @@ def _row_to_shelter(row) -> Shelter:
         vulnerable_ok=row[11],
         phone=row[12],
         serves=row[13],
+        temporary=bool(row[14]),
+        opened_at=row[15],
+        source_note=row[16],
     )
 
 
@@ -66,7 +74,10 @@ class ShelterQueries(Database):
             outdoor = EXCLUDED.outdoor,
             vulnerable_ok = EXCLUDED.vulnerable_ok,
             phone = EXCLUDED.phone,
-            serves = EXCLUDED.serves;
+            serves = EXCLUDED.serves,
+            temporary = FALSE,
+            opened_at = NULL,
+            source_note = '';
     """
 
     # 一次更新多筆佔用數；人數夾在 [0, capacity] 之間，名稱不存在的列直接略過
@@ -132,7 +143,8 @@ class ShelterQueries(Database):
     # 清掉來源已經移除的避難所。沒有這一步，從 JSON 刪掉一間避難所之後，
     # 資料庫那一列會永遠留著，AI 會繼續推薦一個已經不是避難所的地點；
     # 改名更糟：舊名新名各一列。名稱為 NULL 的髒資料留著不動（NULL <> ALL 不成立）
-    DELETE_MISSING_SQL = "DELETE FROM shelters WHERE name <> ALL(%s::text[]);"
+    # 臨時收容所本來就不在來源裡，不能當成「已移除」
+    DELETE_MISSING_SQL = "DELETE FROM shelters WHERE name <> ALL(%s::text[]) AND NOT COALESCE(temporary, FALSE);"
 
     def delete_missing(self, keep_names: list[str]) -> int:
         """刪除名稱不在 keep_names 裡的避難所，回傳刪掉的列數"""
@@ -144,6 +156,39 @@ class ShelterQueries(Database):
                 return cursor.rowcount
         except Exception as e:
             raise RuntimeError(f"delete_missing 失敗：{e}") from e
+
+    # 臨時收容所：已經有同名的（名冊裡的或已開設的）就不新增，回傳 None 讓端點回 409
+    ADD_TEMPORARY_SQL = """
+        INSERT INTO shelters (name, capacity, current_ppl, address, geom, township, village, hazards,
+                              indoor, outdoor, vulnerable_ok, phone, serves, temporary, opened_at, source_note)
+        VALUES (%s, %s, 0, %s, ST_SetSRID(ST_Point(%s, %s), 4326), %s, %s, %s,
+                NULL, NULL, NULL, '', '', TRUE, now(), %s)
+        ON CONFLICT (name) DO NOTHING
+        RETURNING name;
+    """
+
+    def add_temporary_shelter(self, shelter: Shelter) -> Shelter | None:
+        """新增一間臨時收容所，回傳寫入後的樣子（含開設時間）；名稱已存在時回 None"""
+        params = (shelter.name, shelter.capacity, shelter.address, shelter.lon, shelter.lat, shelter.township,
+                  shelter.village, list(shelter.hazards), shelter.source_note)
+        try:
+            with self._cursor() as cursor:
+                cursor.execute(self.ADD_TEMPORARY_SQL, params)
+                if cursor.fetchone() is None:
+                    return None
+                cursor.execute(f"SELECT {SELECT_COLUMNS} FROM shelters WHERE name = %s", (shelter.name,))
+                return _row_to_shelter(cursor.fetchone())
+        except Exception as e:
+            raise RuntimeError(f"add_temporary_shelter 失敗：{e}") from e
+
+    def remove_temporary_shelter(self, name: str) -> bool:
+        """撤除臨時收容所；名冊裡的避難所不會被這個刪掉"""
+        try:
+            with self._cursor() as cursor:
+                cursor.execute("DELETE FROM shelters WHERE name = %s AND temporary RETURNING name", (name,))
+                return cursor.fetchone() is not None
+        except Exception as e:
+            raise RuntimeError(f"remove_temporary_shelter 失敗：{e}") from e
 
     def get_all_shelters(self):
         # 固定排序，讓向量索引指紋與前端列表在重啟後保持一致
