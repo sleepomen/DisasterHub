@@ -17,7 +17,10 @@
 | GET | `/api/me` | Current login state; the frontend uses it on load to decide whether to show the login panel |
 | POST | `/api/simulate_disaster` | Run the spatial disaster simulation; returns the affected shelters, estimates of the population inside the radius, the evacuation demand and the shelter shortfall, the evacuation plan (`evacuation`, with each flow's road route and, when driving, the road bottlenecks in `evacuation.bottlenecks`) and the resulting occupancy, which is already written to the database. `mode` is `walk` (default) or `drive` (requires login, or `X-API-Key`) |
 | POST | `/api/occupancy` | Set each shelter's current occupancy directly (for external tools or manual correction; the simulation no longer needs it); only the changed vector documents are recomputed (requires login, or `X-API-Key`) |
-| POST | `/api/reset_simulation` | Clear the simulation state and restore occupancy to the initial values from the source data (requires login, or `X-API-Key`) |
+| POST | `/api/reset_simulation` | Clear the simulation state and restore occupancy to the initial values from the source data; temporary shelters go back to 0 (requires login, or `X-API-Key`) |
+| GET | `/api/temporary_shelters` | The [temporary shelters](simulation-and-routing.md#temporary-shelters) open now, in the same fields as `/api/shelters` plus `temporary`, `opened_at` and `source_note` |
+| POST | `/api/temporary_shelters` | Add a temporary shelter: `name`, `lat`, `lon`, `capacity`, optional `township`, `village`, `hazards`, `address`, `source_note`; 409 if the name is taken (requires login, or `X-API-Key`) |
+| DELETE | `/api/temporary_shelters/{name}` | Remove a temporary shelter by its full name (`[HUALIEN] 大進國小`); listed shelters cannot be removed here (requires login, or `X-API-Key`) |
 | POST | `/api/nearest_shelter` | Find the nearest shelters, ranked by travel time (`mode`: `walk` or `drive`). Each result has `road_distance_km` (`null` when it cannot be routed), the straight-line `distance_km`, `walk_min`, `drive_min`, `hazard_m` (metres still inside an alert zone) and `unreachable` (cut off by a red alert) |
 | GET | `/api/hazard_zones` | Debris-flow impact zones as GeoJSON, for the map layer |
 | GET | `/api/alerts` | Debris-flow alerts in effect, with the length of road each one closes or reroutes |

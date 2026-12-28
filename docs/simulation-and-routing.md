@@ -114,6 +114,22 @@ The assignment only limits shelter capacity; roads are treated as if they could 
 - **What it found.** With every evacuee leaving at once, no stretch of road in the 80 scenarios needs more than 0.7 hours to clear, and only one needs more than half an hour. Capacity in the shelters, not on the roads, is the constraint. Capacity and occupancy only scale the hours: 30% less capacity makes every stretch 43% slower without changing the order.
 - **Limits.** A lower bound, not a forecast: everyone leaves at once, queues do not spill back upstream, and traffic is all passenger cars, with no scooters or heavy vehicles. Signalised junctions are not modelled, and in towns they, rather than road sections, are usually the bottleneck; together with the 60% of people on short local routes, this means town centres are where the figure says least. Walking is not computed: the largest village (吉安鄉慶豐村, 7,835 people) on a 2 m footway clears in under an hour at the manual's 72–80 people per metre per minute (table 19.5). The assignment does not yet react to congestion.
 
+## Temporary shelters
+
+In a real disaster, local governments open places that are not in the Fire Agency's list. In the 2025 Mataian Creek overflow, 479 of the 508 people in shelters on 9/24 were in two such places, 大進國小 and 光復高職體育館, so a system that only knows the list could not point anyone to them (see [Real-event comparison](evaluation.md#real-event-comparison)). `POST /api/temporary_shelters` adds one while it is open, and `DELETE` removes it when it closes:
+
+```bash
+curl -X POST http://localhost:8501/api/temporary_shelters -H "X-API-Key: $WRITE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"name": "大進國小", "lat": 23.6556, "lon": 121.4232, "capacity": 300, "source_note": "MOHW press release 9/24"}'
+```
+
+- **Same table, flagged.** A temporary shelter is a row in `shelters` with `temporary`, `opened_at` and `source_note`, so the radius query, the nearest-shelter answer, the evacuation assignment and the [warning-zone check](#debris-flow-hazard-zones) include it with no separate code path. The sync never deletes it, and if the Fire Agency's list later adds a place with the same name, the row becomes an ordinary shelter.
+- **Where it is.** The county prefix (`[HUALIEN]`) is added from the location. The township and village come from the nearest village origin, like the label of a point picked on the map; near a township boundary that can be wrong, so both can be given and are then checked against the 554 villages. The village matters: it decides whether the place lies in a warning zone. A point more than 5 km from every village is refused.
+- **Hazards.** `hazards` (水災, 震災, 土石流, 海嘯) says which disasters it was opened for. Left empty, it is used for every type, like listed shelters whose category is blank.
+- **In answers.** The chat marks it 「（臨時開設）」 in lists and says when it was opened and on what basis when asked about it by name. It is added to the search index at once, so 「大進國小在哪」 finds it.
+- **Not in the capacity report.** The report describes the official list, and the same data must give the same report, so temporary shelters are left out.
+- **Reset.** Clearing the simulation sets them back to 0 people; they stay open until removed.
+
 ## Capacity gap report
 
 [reports/capacity_gap.md](../reports/capacity_gap.md) answers the planning question behind the simulation: which townships cannot house their own people, by how much, and which villages a red alert cuts off. The same report is a page on the site at `/report` (linked from the navbar as 容量報告), with tables you can sort and filter by county. It is regenerated with one command and does not touch the database's occupancy:

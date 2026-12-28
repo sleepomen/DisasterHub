@@ -50,6 +50,7 @@ DisasterHub/
 │   ├── session.py              # /api/login, /api/logout, /api/me
 │   ├── map_data.py             # Shelters, hazard zones, alerts, population, picked-point names, nearest shelters
 │   ├── simulation.py           # /api/simulate_disaster, /api/occupancy, /api/reset_simulation
+│   ├── temporary.py            # /api/temporary_shelters: places opened during a disaster, not in the list
 │   ├── report.py               # /report, /api/capacity_report (reads reports/capacity_gap.json)
 │   ├── chat.py                 # /api/chat (SSE stream, rate limit, generation slots)
 │   └── admin.py                # /api/sync, /api/stats

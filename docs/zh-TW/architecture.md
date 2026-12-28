@@ -50,6 +50,7 @@ DisasterHub/
 │   ├── session.py              # /api/login、/api/logout、/api/me
 │   ├── map_data.py             # 避難所、潛勢範圍、警戒、人口、選點名稱、最近避難所
 │   ├── simulation.py           # /api/simulate_disaster、/api/occupancy、/api/reset_simulation
+│   ├── temporary.py            # /api/temporary_shelters：災害當下開設、不在名冊裡的場所
 │   ├── report.py               # /report、/api/capacity_report（讀 reports/capacity_gap.json）
 │   ├── chat.py                 # /api/chat（SSE 串流、限流、生成名額）
 │   └── admin.py                # /api/sync、/api/stats

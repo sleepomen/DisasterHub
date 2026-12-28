@@ -17,7 +17,10 @@
 | GET | `/api/me` | 目前登入狀態，前端載入時用來決定是否顯示登入面板 |
 | POST | `/api/simulate_disaster` | 執行災害空間模擬，回傳受影響避難所、圈內人口 / 疏散需求 / 收容缺口估算、疏散分配（`evacuation`，每一筆附道路路線；開車時另有道路瓶頸 `evacuation.bottlenecks`）與分配後的收容人數（已寫入資料庫）。`mode` 是 `walk`（預設）或 `drive`（需登入，或帶 `X-API-Key`）|
 | POST | `/api/occupancy` | 直接設定各避難所目前收容人數（給外部工具或手動修正用，模擬已不需要呼叫），只重算有變動的向量文件（需登入，或帶 `X-API-Key`）|
-| POST | `/api/reset_simulation` | 清除模擬狀態，並把收容人數還原成來源資料的初始值（需登入，或帶 `X-API-Key`）|
+| POST | `/api/reset_simulation` | 清除模擬狀態，並把收容人數還原成來源資料的初始值；臨時收容所歸 0（需登入，或帶 `X-API-Key`）|
+| GET | `/api/temporary_shelters` | 目前開設中的[臨時收容所](simulation-and-routing.md#臨時收容所)，欄位同 `/api/shelters`，另有 `temporary`、`opened_at`、`source_note` |
+| POST | `/api/temporary_shelters` | 新增臨時收容所：`name`、`lat`、`lon`、`capacity`，可選 `township`、`village`、`hazards`、`address`、`source_note`；名稱已存在回 409（需登入，或帶 `X-API-Key`）|
+| DELETE | `/api/temporary_shelters/{name}` | 用完整名稱（`[HUALIEN] 大進國小`）撤除臨時收容所；名冊裡的避難所不能從這裡刪（需登入，或帶 `X-API-Key`）|
 | POST | `/api/nearest_shelter` | 查詢最近避難所，依通行時間排序（`mode`：`walk` 或 `drive`）。每筆附 `road_distance_km`（算不出路線時是 `null`）、直線距離 `distance_km`、`walk_min`、`drive_min`、`hazard_m`（仍經過警戒範圍的公尺數）與 `unreachable`（被紅色警戒封路擋住）|
 | GET | `/api/hazard_zones` | 土石流潛勢溪流影響範圍（GeoJSON），地圖圖層用 |
 | GET | `/api/alerts` | 目前生效的土石流警戒，以及各自封閉或要繞行的道路長度 |
