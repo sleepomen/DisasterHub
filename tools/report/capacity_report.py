@@ -58,8 +58,11 @@ ALERT_TTL_MINUTES = 10
 
 
 def empty(shelters: list) -> list:
-    """規劃看的是空的避難所：資料庫裡如果還留著上一次模擬的收容人數，報告不能跟著變"""
-    return [replace(s, current_people=0) for s in shelters]
+    """
+    規劃看的是空的避難所：資料庫裡如果還留著上一次模擬的收容人數，報告不能跟著變。
+    臨時收容所（api/temporary.py）也不算：報告看的是名冊，同樣的資料一定得到同樣的報告
+    """
+    return [replace(s, current_people=0) for s in shelters if not s.temporary]
 
 
 def with_people(origins: list[Origin], road_m: dict, people: dict[str, int]) -> tuple[list[Origin], dict]:
